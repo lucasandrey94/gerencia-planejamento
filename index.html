@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerência de Planejamento</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: relatório de gestão, sóbrio e denso
+   IDEA o quadro de situação de uma central de operações: achado em cima, onde trava, quem atua
+   PICTURE barras empilhadas por departamento com a idade dos processos abertos
+   COLOUR verde profundo no topo, branco abaixo, coral para atraso, lima para destaque
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: achado e números à esquerda, gráfico principal largo; celular: empilha */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1513);--ink:light-dark(#10201c,#e8f0ed);--mut:light-dark(#5b6b66,#94a8a1);--line:light-dark(#dfe6e3,#24332f);--card:light-dark(#f4f7f6,#14201d);--g:#00463c;--g2:light-dark(#0a7a66,#3fb39b);--lime:#e6f5c8;--co:#ff6f59;--am:light-dark(#d99a1e,#f0b84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,34px)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:none;margin:0 auto}
+.mut{color:var(--mut)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+a{color:var(--g2)}
+body.ngp .gp{display:none!important}
+body.nofin .fin{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="nofin">
+<style>
+#login{position:fixed;inset:0;z-index:50;background:#00352d;display:grid;place-items:center;padding:20px}
+#login[hidden]{display:none}
+#login .lg{background:#fff;color:#10201c;border-radius:14px;padding:28px 26px;width:min(400px,100%);box-shadow:0 20px 60px #0006}
+#login img{width:100%;height:auto;display:block;margin:0 0 18px}
+#login h1{font:700 22px "Inter Tight",sans-serif;color:#00463c;margin:0 0 4px}
+#login p{margin:0 0 16px;color:#5b6b66;font-size:14px}
+#login label{display:grid;gap:4px;font-size:13.5px;font-weight:600;color:#5b6b66;margin-bottom:12px}
+#login input{font:inherit;font-size:16px;border:1px solid #c9d3cf;border-radius:8px;padding:10px 12px;min-height:44px;color:#10201c;background:#fff}
+#login .btn{width:100%;margin-top:4px}
+#lgMsg{min-height:1.4em;font-size:14px;margin-top:10px;color:#b4402f}
+.ubar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:#33514a}
+.ubar b{font:600 14px Inter,sans-serif;color:#00463c}
+.ubar button{font:600 13.5px Inter,sans-serif;color:#0a7a66;background:none;border:1px solid #b9d6cd;border-radius:7px;padding:6px 10px;min-height:36px;cursor:pointer}
+.ubar .nv{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;background:#e6f5c8;color:#00463c;border-radius:5px;padding:2px 7px}
+body.ro .ed,body.ro #frm{display:none}
+body.ro #novo .roMsg{display:block}
+.roMsg{display:none}
+dialog.dl{border:0;border-radius:14px;padding:0;width:min(760px,94vw);max-height:90vh;color:var(--ink);background:var(--bg);box-shadow:0 20px 60px #0007}
+dialog.dl::backdrop{background:#0008}
+dialog.dl .in{padding:22px 24px;overflow:auto;max-height:90vh}
+dialog.dl h2{font:700 20px "Inter Tight",sans-serif;margin:0 0 12px;color:var(--g2)}
+.ut{width:100%;border-collapse:collapse;font-size:14px}
+.ut th,.ut td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ut select,.ut input[type=text]{font:inherit;font-size:14px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.uf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0;align-items:start}
+.uf label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+.uf input,.uf select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+.chk{display:flex;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.chk label{display:flex!important;gap:4px;align-items:center;font-weight:500;color:var(--ink);font-size:13.5px}
+.uf .chk input{min-height:0;padding:0}
+.senhaT{font:600 18px ui-monospace,monospace;background:var(--card);padding:8px 12px;border-radius:8px;display:inline-block;margin:6px 0}
+#fHist{margin-top:10px;font-size:13px;color:var(--mut)}
+#fHist div{padding:3px 0;border-top:1px dashed var(--line)}
+</style>
+
+<div id="login"><form class="lg" id="lgF" autocomplete="on">
+ <img src="logo.jpg" alt="Prefeitura de Manaus · SEMED">
+ <h1>Painel de processos</h1><p>Entre com o seu e-mail e a senha que recebeu do administrador.</p>
+ <label>E-mail<input id="lgE" type="email" autocomplete="username" required></label>
+ <label>Senha<input id="lgS" type="password" autocomplete="current-password" required></label>
+ <button class="btn" type="submit" id="lgB">Entrar</button>
+ <div id="lgMsg" role="status"></div>
+</form></div>
+<dialog class="dl" id="dlS"><form class="in" id="sF" method="dialog"><h2>Trocar senha</h2><p class="mut" id="sAviso" style="margin:0 0 10px;font-size:14px"></p>
+ <div class="uf" style="grid-template-columns:1fr"><label>Senha atual<input id="sA" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo 8 caracteres)<input id="sN" type="password" autocomplete="new-password" minlength="8" required></label><label>Repita a nova senha<input id="sN2" type="password" autocomplete="new-password" minlength="8" required></label></div>
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit" id="sB">Salvar nova senha</button><button class="btn sec" type="button" id="sX">Fechar</button><span id="sMsg" class="mut" role="status" style="font-size:14px"></span></div></form></dialog>
+<dialog class="dl" id="dlU"><div class="in"><h2>Usuários e acessos</h2>
+ <p class="mut" style="margin:0 0 6px;font-size:14px">Visualizador só consulta. Contribuidor inclui e edita processos. Gestor também vê valores e a aba Custo Eng. Administrador gerencia usuários.</p>
+ <div style="overflow-x:auto"><table class="ut"><thead><tr><th>Nome / e-mail</th><th>Nível</th><th>Setores</th><th>Ativo</th><th></th></tr></thead><tbody id="uTb"></tbody></table></div>
+ <h3 style="margin:18px 0 0;font-size:15px">Novo usuário</h3>
+ <form class="uf" id="uNF"><label>Nome<input id="uNn" required></label><label>E-mail<input id="uNe" type="email" required></label><label>Nível<select id="uNv"><option value="visualizador">Visualizador</option><option value="contribuidor" selected>Contribuidor</option><option value="gestor">Gestor</option><option value="admin">Administrador</option></select></label>
+ <div><span style="font-size:13px;font-weight:600;color:var(--mut)">Setores</span><div class="chk" id="uNs"></div></div><div style="align-self:end"><button class="btn" type="submit">Criar usuário</button></div></form>
+ <div id="uMsg" role="status" style="font-size:14px;min-height:1.4em"></div>
+ <div style="margin-top:10px"><button class="btn sec" type="button" id="uX">Fechar</button></div></div></dialog>
+<style>
+.hero{background:var(--g);color:#fff}
+.hero .mut{color:#b9d6cd}
+.hgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:start}
+.hero h1{font-size:clamp(30px,3.6vw,46px)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#ffffff26;margin:24px 0;border-radius:10px;overflow:hidden}
+.kpi{background:var(--g);padding:14px 16px}
+.kpi b{display:block;font:700 clamp(24px,2.6vw,32px) "Inter Tight",sans-serif;color:var(--lime)}
+.kpi b.bad{color:var(--co)}
+.kpi span{font-size:13.5px;color:#cfe4dd}
+.achados{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.achados li{padding-left:16px;border-left:3px solid var(--lime);font-size:15px}
+.achados li.bad{border-color:var(--co)}
+.panel{background:#ffffff0d;border:1px solid #ffffff22;border-radius:12px;padding:18px}
+.panel h3{font-size:18px;margin-bottom:4px}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin:8px 0 12px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.brow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.brow .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{display:flex;height:18px;border-radius:3px;overflow:hidden;background:#ffffff12}
+.bar>i{display:block;height:100%}
+.brow .v{text-align:right}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hero .fig{min-height:170px;margin-top:6px}
+.box .bar{background:var(--line)}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+.topo{background:#fff;border-bottom:1px solid #e3e8e6;padding:8px max(5vw,16px)}
+.topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.topo img{height:clamp(40px,6vw,64px);width:auto;max-width:100%;display:block}
+.topo b{font:700 clamp(15px,1.6vw,19px) "Inter Tight",sans-serif;color:#00463c}
+</style>
+<div class="topo"><div class="wrap"><img src="logo.jpg" alt="Prefeitura de Manaus · SEMED · Subsecretaria Municipal de Infraestrutura e Logística"><div class="ubar" id="ubar"></div></div></div>
+<style>
+.setores{background:#00352d;padding:0 max(5vw,16px)}
+.setores .wrap{display:flex;gap:4px;overflow-x:auto}
+.setores button{flex:none;font:600 15px Inter,sans-serif;color:#b9d6cd;background:none;border:0;border-bottom:4px solid transparent;padding:13px 14px;min-height:48px;cursor:pointer}
+.setores button[aria-pressed=true]{color:#fff;border-color:var(--lime)}
+.setores button:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
+.setor-nome{font:700 clamp(24px,3vw,34px)/1.1 "Inter Tight",sans-serif;color:var(--lime);margin:0 0 14px;letter-spacing:-.02em}
+</style>
+<nav class="setores" aria-label="Setores"><div class="wrap" id="setores"></div></nav>
+<header class="band hero" id="panorama">
+ <div class="wrap hgrid">
+  <div>
+   <p class="setor-nome" id="setorNome">Gerência de Planejamento</p><p class="mut" style="margin:0 0 10px;font-size:14px" id="setorSub">SEMED Manaus · Processos 2025, SIGED e Access</p>
+   <h1 id="titulo">Carregando a base de processos…</h1>
+   <div class="kpis" id="kpis"></div>
+   <ul class="achados" id="achados"></ul>
+  </div>
+  <div style="display:grid;gap:16px">
+   <div class="panel">
+    <h3>Onde estão os processos em aberto</h3>
+    <div class="mut" style="font-size:13.5px">Por departamento atual, coloridos pelo tempo desde a abertura</div>
+    <div class="leg" id="legIdade"></div>
+    <div id="chDep"></div>
+   </div>
+   <div class="panel">
+    <h3>Entrada de processos por mês</h3>
+    <div class="mut" style="font-size:13.5px" id="entSub"></div>
+    <div class="fig"><svg id="chMes"></svg></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
+.nav a{flex:none;padding:13px 12px;font-size:14.5px;font-weight:500;color:var(--ink);text-decoration:none;border-bottom:3px solid transparent}
+.nav a:hover{border-color:var(--g2)}
+section{border-bottom:1px solid var(--line)}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:end;margin-bottom:22px}
+.sh p{margin:0;color:var(--mut);max-width:60ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.box h3{font-size:17px;margin-bottom:10px}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+.r:first-of-type{border-top:0}
+.r small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
+.tag.bad{background:color-mix(in srgb,var(--co) 22%,transparent);color:light-dark(#b0321f,#ff9a89)}
+.tag.ok{background:color-mix(in srgb,var(--g2) 20%,transparent);color:var(--g2)}
+.tag.warn{background:color-mix(in srgb,var(--am) 25%,transparent);color:light-dark(#7a5205,#f5cd7a)}
+.lbar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.lbar .t{height:16px;background:var(--line);border-radius:3px;overflow:hidden;display:flex}
+.lbar .t i{display:block;height:100%}
+.lbar .v{text-align:right}
+.ct{display:grid;grid-template-columns:5.2em minmax(0,1fr) 6.5em;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.ct:first-child{border-top:0}
+.ct .tk{position:relative;height:18px;background:var(--line);border-radius:3px}
+.ct .tk i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.ct .tk b{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
+.ct small{grid-column:2/-1;color:var(--mut);font-size:12.5px}
+@media(max-width:600px){.ct{grid-template-columns:4.4em minmax(0,1fr) 5.6em}}
+@media(max-width:760px){.sh,.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<nav class="nav"><div class="wrap">
+ <a href="#panorama">Panorama</a><a class="gp" href="#mudou">SIGED</a><a href="#novo">Incluir e prazos</a><a class="gp fin" href="#custo">Custo Eng.</a><a class="gp" href="#contratos">Contratos</a><a href="#gargalos">Gargalos</a><a class="gp" href="#medicoes">Medições</a><a class="gp" href="#renovacoes">Renovações</a><a href="#equipe">Equipe</a><a class="gp" href="#conferencia">Conferência</a><a href="#processos">Processos</a><a href="#relatorio">Relatório</a>
+</div></nav>
+
+<style>
+.nv{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(18px,3vw,40px);align-items:start}
+.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.fm label{display:grid;gap:4px;font-size:13.5px;font-weight:600;color:var(--mut)}
+.fm .w{grid-column:1/-1}
+.fm input,.fm select,.fm textarea{font:inherit;font-size:16px;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:8px;padding:9px 11px;min-height:44px;width:100%}
+.fm textarea{min-height:76px;resize:vertical}
+.fm input:focus-visible,.fm select:focus-visible,.fm textarea:focus-visible{outline:3px solid var(--g2);outline-offset:1px}
+.ck{display:flex!important;align-items:center;gap:10px;font-size:15px!important;color:var(--ink)!important;min-height:44px}
+.ck input{width:22px;min-height:22px;height:22px;accent-color:var(--g2)}
+.fm .acts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ext-on{background:color-mix(in srgb,var(--am) 12%,transparent);border-radius:10px;padding:10px}
+@media(max-width:820px){.nv{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.fm{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band gp" id="mudou"><div class="wrap">
+ <div class="sh"><h2 id="uTit">Atualização do SIGED</h2><p id="uSub">Comparação entre a planilha e a consulta feita no SIGED.</p></div>
+ <div class="cols"><div class="box"><h3>O que mudou</h3><div id="uBar"></div></div><div class="box"><h3>Movimentações encontradas</h3><div id="uList" style="max-height:420px;overflow:auto"></div></div></div>
+</div></section>
+
+<section class="band" id="novo"><div class="wrap">
+ <div class="sh"><h2 id="nTit">Prazos e demandas externas</h2><p>Inclua processos novos ou complete os existentes com prazo de resposta e origem externa. Tudo fica salvo e aparece para a equipe e em todos os gráficos.</p></div>
+ <div class="nv">
+  <p class="roMsg mut box">Seu acesso é de consulta. Para incluir ou editar processos, peça ao administrador o nível Contribuidor.</p>
+  <form class="box fm" id="frm" autocomplete="off">
+   <h3 class="w" id="frmTit" style="margin:0">Incluir processo</h3>
+   <label>Nº SIGED<input id="fSig" placeholder="2026.18000.19951.0.000000" inputmode="numeric"></label>
+   <label>Tipo<select id="fTp"><option>Medição</option><option>Medição - DEA</option><option>Renovação</option><option>Reajuste</option><option>Aditivo</option><option>Contratação</option><option>Comissão</option><option>Ofício / diligência</option><option>Pedido de informação</option><option>Outros</option></select></label>
+   <label>Contrato<input id="fCt" list="dlCt" placeholder="000/2026"></label>
+   <label>Empresa<input id="fEmp"></label>
+   <label class="w">Objeto / assunto<input id="fObj" placeholder="Ex.: Ofício TCE solicitando informações sobre medições"></label>
+   <label>Responsável<input id="fRs" list="dlResp"></label>
+   <label>Onde está agora<input id="fDp" list="dlDep" placeholder="DET - SEMED"></label>
+   <label>Situação<select id="fSt2"><option>EM ANDAMENTO</option><option>SOBRESTADO</option><option>ARQUIVADO</option></select></label>
+   <label class="fin">Valor (R$)<input id="fVl" inputmode="decimal" placeholder="0,00"></label>
+   <label>Data de abertura<input id="fAb" type="date"></label>
+   <label>Prazo para responder<input id="fPz" type="date"></label>
+   <div class="w" id="extBox"><label class="ck"><input type="checkbox" id="fEx"> Demanda externa (veio de outro órgão)</label>
+    <label id="orgL" style="display:none;margin-top:6px">Órgão de origem<input id="fOrg" list="dlOrg" placeholder="TCE-AM, CGM, MP-AM…"></label></div>
+   <label class="w">Link do processo no SIGED<input id="fLk" type="url" placeholder="https://protocolo.manaus.am.gov.br/…"></label>
+   <label class="w">Observações<textarea id="fOb" placeholder="O que foi pedido, providências, contatos…"></textarea></label>
+   <div class="acts"><button class="btn" id="bSalvar" type="submit">Salvar</button><button class="btn sec" id="bLimpar" type="button">Limpar</button><button class="btn sec" id="bDel" type="button" style="display:none;border-color:var(--co);color:var(--co)">Excluir</button><span class="mut" id="fMsg" style="font-size:14px" role="status"></span></div><div id="fHist"></div>
+  </form>
+  <div style="display:grid;gap:16px">
+   <div class="box"><h3>Prazos de resposta</h3><div id="pzL"></div></div>
+   <div class="box"><h3>Demandas externas em aberto, por órgão</h3><div id="extL"></div></div>
+  </div>
+ </div>
+ <datalist id="dlCt"></datalist><datalist id="dlResp"></datalist><datalist id="dlDep"></datalist><datalist id="dlOrg"></datalist>
+</div></section>
+
+<style>
+.yr{display:flex;gap:6px;flex-wrap:wrap}
+.yr button{font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.yr button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:16px 0}
+.krow div{background:var(--bg);padding:12px 14px}
+.krow b{display:block;font:700 clamp(20px,2.2vw,26px) "Inter Tight",sans-serif}
+.krow span{font-size:13.5px;color:var(--mut)}
+.krow .ka{box-shadow:inset 4px 0 0 #0a7a66}.krow .ka b{color:#0a7a66}
+.krow .kb{box-shadow:inset 4px 0 0 #b8c4c0}.krow .kb b{color:#6b7874}
+.mx th.ya{color:#0a7a66}.mx th.yb{color:#6b7874}
+.mx{border-collapse:collapse;font-size:13px;width:100%}
+.mx th,.mx td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mx th:first-child,.mx td:first-child{text-align:left;white-space:normal;min-width:15em}
+.mx thead th{color:var(--mut);font-weight:600;border-bottom:2px solid var(--line)}
+.mx tr.ar td{font-weight:700;background:var(--card)}
+.mx tr.tt td{font-weight:700;border-top:2px solid var(--ink)}
+.mx td.z{color:var(--line)}
+.cuf{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:flex-end}
+.cuf label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+.cuf select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:8px;background:var(--bg);color:var(--ink)}
+.optg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.optareas{columns:2 260px;column-gap:20px}
+.optareas .ck{break-inside:avoid;min-height:38px}
+.ck{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--g2)}
+@media(max-width:760px){.optg{grid-template-columns:minmax(0,1fr)}}
+.cuact{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(16px,2.5vw,28px)}
+.catg{display:grid;gap:18px}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start}
+.cat .fig{min-height:400px}
+.cmp .fig{min-height:380px}
+.ct2{width:auto}
+.mx td.up{color:light-dark(#b0321f,#ff9a89)}.mx td.dn{color:var(--g2)}
+@media(max-width:1100px){.cmp,.cat{grid-template-columns:minmax(0,1fr)}.ct2{width:100%}}
+
+</style>
+<section class="band gp fin" id="custo"><div class="wrap">
+ <div class="sh"><h2 id="cuTit">Custo da engenharia</h2></div>
+ <div class="cuf">
+  <label>De<select id="cuM0"></select></label><label>Até<select id="cuM1"></select></label><label>Ano<select id="cuA"></select></label><label>Comparar com<select id="cuB"></select></label>
+  <div class="cuact"><span class="mut" id="cuMsg" style="font-size:14px" role="status"></span><button class="btn sec" id="cuOptB" type="button" aria-expanded="false" aria-controls="cuOpt">O que vai no PDF</button><button class="btn" id="cuPdf" type="button">Exportar PDF</button></div>
+ </div>
+ <div class="box" id="cuOpt" hidden style="margin-top:14px">
+  <div class="optg">
+   <div><h3>Páginas</h3>
+    <label class="ck"><input type="checkbox" id="oCmp" checked> Comparativo mensal (gráfico + tabela por mês)</label>
+    <label class="ck"><input type="checkbox" id="oA" checked> <span id="oAt">Ano escolhido</span>: gráfico + tabela por área e contrato</label>
+    <label class="ck"><input type="checkbox" id="oB" checked> <span id="oBt">Ano de comparação</span>: gráfico + tabela por área e contrato</label>
+    <label class="ck"><input type="checkbox" id="oCat" checked> Por área de serviço (gráfico + tabela de contratos)</label>
+    <h3 style="margin-top:12px">Detalhes</h3>
+    <label class="ck"><input type="checkbox" id="oVal" checked> Valores sobre as barras dos gráficos</label>
+    <label class="ck"><input type="checkbox" id="oCt" checked> Linhas de contrato na tabela por área (desmarcado: só totais por área)</label>
+   </div>
+   <div><h3>Áreas de serviço <button class="btn sec" id="oTodas" type="button" style="min-height:32px;padding:2px 10px;font-size:13px;margin-left:8px">Todas</button><button class="btn sec" id="oNenhuma" type="button" style="min-height:32px;padding:2px 10px;font-size:13px;margin-left:4px">Nenhuma</button></h3><div id="oAreas" class="optareas"></div></div>
+  </div>
+ </div>
+ <div class="krow" id="cuK"></div>
+ <div class="cmp">
+  <div class="box"><h3 id="cuCmpT">Comparativo mensal</h3><div class="mut" id="cuCmpS" style="font-size:13.5px"></div><div class="fig"><svg id="cuMes"></svg></div></div>
+  <div class="box"><div class="scroll"><table class="mx ct2" id="cuCmp"></table></div></div>
+ </div>
+ <div class="box" style="margin-top:20px"><h3 id="cuMxT">Área, empresa e contrato por mês</h3><div class="scroll"><table class="mx" id="cuMx"></table></div></div>
+ <h3 style="font-size:22px;margin:34px 0 4px" id="cuCatT">Por área de serviço</h3><p class="mut" style="margin:0 0 14px">Cada área com seu gráfico e a tabela de empresas e contratos.</p>
+ <div id="cuCat" class="catg"></div>
+</div></section>
+
+<section class="band gp" id="contratos"><div class="wrap">
+ <div class="sh"><h2 id="kTit">Contratos</h2><p>Termo aditivo vigente de cada contrato no Access. A barra é o valor já medido; o traço preto marca quanto do prazo já passou. Barra à frente do traço = consumo mais rápido que o tempo.</p></div>
+ <div class="box"><div class="leg"><span><i style="background:var(--g2)"></i>medido no ritmo do prazo</span><span><i style="background:var(--am)"></i>abaixo do ritmo (sobra prevista)</span><span><i style="background:var(--co)"></i>saldo acaba antes do fim</span><span><i style="background:var(--ink);width:3px"></i>prazo decorrido</span></div>
+  <div id="chCt"></div></div>
+ <div class="cols" style="margin-top:20px"><div class="box"><h3>Saldo projetado no fim da vigência</h3><div class="mut" style="font-size:13.5px;margin-bottom:8px">Saldo atual menos a média mensal medida vezes os meses que faltam</div><div id="proj"></div></div><div class="box"><h3>Vigência</h3><div id="vig"></div></div></div>
+</div></section>
+
+<section class="band" id="gargalos"><div class="wrap">
+ <div class="sh"><h2 id="gTit">Gargalos</h2><p>Processos em aberto são os que não estão arquivados nem com pagamento marcado como pago. A idade conta da data de abertura no SIGED.</p></div>
+ <div class="cols">
+  <div class="box"><h3>Tempo em aberto por tipo de processo</h3><div class="leg" id="legIdade2"></div><div id="chTipo"></div></div>
+  <div class="box"><h3>Os 10 mais antigos ainda em aberto</h3><div id="antigos"></div></div>
+ </div>
+ <div class="box" style="margin-top:20px"><h3>Por que estão sobrestados</h3><div class="mut" style="font-size:13.5px;margin-bottom:6px">Motivo registrado no SIGED e há quanto tempo, em média, estão parados</div><div id="motivos"></div></div>
+</div></section>
+
+<section class="band gp" id="medicoes"><div class="wrap">
+ <div class="sh"><h2 id="mTit">Medições</h2><p>Último período de medição com processo aberto, por contrato ativo (com processo em 2026). Atraso conta os meses entre esse período e o mês passado.</p></div>
+ <div class="box"><div class="leg"><span><i style="background:var(--g2)"></i>em dia (até 1 mês)</span><span><i style="background:var(--am)"></i>2 a 3 meses</span><span><i style="background:var(--co)"></i>4 meses ou mais</span></div><div id="chMed" style="columns:2 360px;column-gap:40px"></div></div>
+</div></section>
+
+<section class="band gp" id="renovacoes"><div class="wrap">
+ <div class="sh"><h2 id="rTit">Renovações</h2><p>Fim da vigência do termo aditivo atual (Access), cruzado com o processo de renovação mais recente na planilha. Verde = renovação concluída; amarelo = renovação em aberto; coral = vencido sem renovação concluída.</p></div>
+ <div class="box"><div class="fig" style="min-height:300px"><svg id="chRen"></svg></div></div>
+ <div class="cols" style="margin-top:20px"><div class="box"><h3>Vencem nos próximos 120 dias</h3><div id="renProx"></div></div><div class="box"><h3>Vigência já vencida no Access</h3><div id="renVenc"></div></div></div>
+</div></section>
+
+<section class="band" id="equipe"><div class="wrap">
+ <div class="sh"><h2 id="eTit">Equipe</h2><p>Carga de processos em aberto por responsável na Gerência.</p></div>
+ <div class="cols">
+  <div class="box"><h3>Processos em aberto</h3><div id="eQtd"></div></div>
+  <div class="box fin"><h3>Valor em aberto</h3><div id="eVal"></div></div>
+ </div>
+</div></section>
+
+<section class="band gp" id="conferencia"><div class="wrap">
+ <div class="sh"><h2 id="cTit">Conferência da base</h2><p>Inconsistências que atrapalham o acompanhamento. Clique para ver os processos.</p></div>
+ <div id="checks" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px"></div>
+</div></section>
+
+<style>
+.flt{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.flt input,.flt select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.flt input{flex:1 1 260px}
+.btn{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--g2);background:var(--g2);color:#fff;cursor:pointer}
+.btn.sec{background:transparent;color:var(--g2)}
+.btn:focus-visible,.flt :focus-visible,.nav a:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:8px 6px;border-bottom:2px solid var(--line);cursor:pointer;white-space:nowrap}
+.tbl td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td.n{text-align:right}
+.tbl .obj{font-size:13px;color:var(--mut)}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}.stack td.n{text-align:right}}
+</style>
+<section class="band" id="processos"><div class="wrap">
+ <div class="sh"><h2>Processos</h2><p id="pCont">Busque por nº SIGED, contrato, empresa ou objeto.</p></div>
+ <div class="flt">
+  <input id="q" type="search" placeholder="Buscar SIGED, contrato, empresa…" aria-label="Buscar">
+  <select id="fSt" aria-label="Status"><option value="aberto">Em aberto</option><option value="">Todos</option><option value="parado">Sobrestados em aberto</option><option value="concl">Concluídos</option></select>
+  <select id="fTipo" aria-label="Tipo"></select><select id="fResp" aria-label="Responsável"></select><select id="fDep" aria-label="Departamento"></select>
+  <button class="btn sec" id="bCsv" type="button">Copiar CSV</button>
+ </div>
+ <div class="scroll"><table class="tbl stack"><thead><tr><th data-k="idade">Dias</th><th data-k="siged">SIGED</th><th data-k="tipo">Tipo</th><th data-k="ct">Contrato / empresa</th><th data-k="dep">Onde está</th><th data-k="sit">Situação</th><th data-k="resp">Resp.</th><th data-k="val" class="fin">Valor</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+ <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sec" id="bMais" type="button">Mostrar mais</button><span class="mut" id="pMsg" style="font-size:14px"></span></div>
+</div></section>
+
+<style>
+.ia{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(18px,3vw,40px)}
+.out{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;min-height:240px;white-space:pre-wrap;font-size:15.5px;line-height:1.6;max-width:none}
+@media(max-width:760px){.ia{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="relatorio" style="border:0"><div class="wrap ia">
+ <div>
+  <h2>Relatório automático</h2>
+  <p class="mut">Montado a partir de um modelo padrão com os números desta página. Atualiza sozinho sempre que a base muda; é só escolher o modelo e copiar.</p>
+  <div class="flt" style="flex-direction:column;align-items:stretch">
+   <select id="iaEsc" aria-label="Escopo"><option value="geral">Visão geral da Gerência</option></select>
+   <select id="iaFmt" aria-label="Formato"><option value="exec">Relatório executivo</option><option value="despacho">Minuta de cobrança aos setores</option><option value="reuniao">Pauta da reunião semanal</option></select>
+   <button class="btn" id="bCopIA" type="button">Copiar relatório</button>
+   <button class="btn sec" id="bPdfRel" type="button">Exportar PDF</button>
+   <button class="btn sec" id="bIA" type="button" style="display:none">Reescrever com IA (opcional)</button>
+  </div>
+  <p class="mut" style="font-size:13.5px" id="iaMsg"></p>
+ </div>
+ <div class="out" id="iaOut">Montando o relatório…</div>
+</div></section>
+
+<footer class="band mut" style="font-size:13.5px;padding-top:20px"><div class="wrap" id="rod">Gerência de Planejamento. Análise automática sobre a planilha Processos 2025 e o histórico de contratos do Access (termos aditivos e medições). Situação e departamento valem até a última atualização da planilha.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>'R$ '+(v>=1e6?(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':v>=1e3?(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mil':v.toLocaleString('pt-BR',{maximumFractionDigits:0}));
+const nf=v=>v.toLocaleString('pt-BR');
+const moeda=v=>v?v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'–';
+const mi=v=>'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi';
+const now=new Date();const HOJE=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const pd=s=>{if(!s)return null;const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d||1)};
+const dias=d=>d?Math.round((HOJE-d)/864e5):null;
+const FX=[{n:'até 30 dias',c:'var(--lime)',max:30},{n:'31–90',c:'#9fd3a6',max:90},{n:'91–180',c:'var(--am)',max:180},{n:'mais de 180',c:'var(--co)',max:1e9}];
+const fx=d=>FX.findIndex(f=>d<=f.max);
+const MES={jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12};
+let P=[],C={},S={};
+
+const venc=o=>{let m=o.match(/(\d{2})\/(\d{2})\/(\d{4})/);if(m)return new Date(+m[3],m[2]-1,+m[1]);m=o.toLowerCase().match(/(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\/(\d{2})/);if(m)return new Date(2000+ +m[2],MES[m[1]],0);return null};
+
+let B=null,DBD={},db=null,dbPronto=false,me=null;
+const SETORES={gp:{n:'Gerência de Planejamento',sub:'SEMED Manaus · Processos 2025, SIGED e Access',tipos:['Medição','Medição - DEA','Renovação','Reajuste','Aditivo','Contratação','Comissão','Ofício / diligência','Pedido de informação','Outros']},
+ gvt:{n:'Gerência de Viabilidade Técnica',sub:'SEMED Manaus · processos e demandas da gerência',tipos:['Estudo de viabilidade','Parecer técnico','Vistoria técnica','Projeto','Orçamento','Ofício / diligência','Pedido de informação','Outros']},
+ aj:{n:'Assessoria Jurídica',sub:'SEMED Manaus · processos e demandas da assessoria',tipos:['Parecer jurídico','Análise de contrato / aditivo','Recurso / impugnação','Notificação','Resposta a órgão de controle','Ofício / diligência','Pedido de informação','Outros']}};
+let SETOR='gp',FIN=false,VALS={},PERM=['gp','gvt','aj'],USR=null;try{const s=localStorage.getItem('setor');if(SETORES[s])SETOR=s}catch(e){}
+const SN=()=>SETORES[SETOR].n;let PA=[];
+function enrich(p){const ab=pd(p.ab)||pd(p.cheg);const concl=p.sit==='ARQUIVADO'||p.pd==='Paga';const pz=pd(p.prazo);
+ return {...p,obj:p.obj||'',emp:p.emp||'',ct:p.ct||'',siged:p.siged||'',link:p.link||'',val:+p.val||0,dAb:ab,idade:dias(ab)??0,concl,aberto:!concl,parado:!concl&&p.sit==='SOBRESTADO',dep:p.dep||'Sem registro',resp:p.resp||'Sem resp.',pzD:pz,pdias:pz?Math.round((pz-HOJE)/864e5):null,mot:p.sg?.mot||'',parD:p.sit==='SOBRESTADO'&&p.sg?.d?dias(pd(p.sg.d)):null}}
+function build(){C=B.contratos;
+ PA=B.processos.map(p=>({...p,val:p.val??0,_k:'b'+p.id})).map(enrich);P=PA.filter(p=>(p.setor||'gp')===SETOR)}
+function obs(el,fn){if(el._ro)el._ro.disconnect();const go=()=>{if(el.clientWidth>40)fn()};el._ro=new ResizeObserver(go);el._ro.observe(el.parentElement||el);requestAnimationFrame(go);setTimeout(go,400)}
+function setorUI(){const S0=SETORES[SETOR];document.body.classList.toggle('ngp',SETOR!=='gp');$('#setorNome').textContent=S0.n;$('#setorSub').textContent=S0.sub;document.title=S0.n;
+ $('#setores').innerHTML=Object.entries(SETORES).filter(([k])=>PERM.includes(k)).map(([k,v])=>`<button type="button" data-s="${k}" aria-pressed="${k===SETOR}">${v.n}</button>`).join('');
+ $('#fTp').innerHTML=S0.tipos.map(x=>`<option>${esc(x)}</option>`).join('')}
+function render(){setorUI();stats();hero();mes();gargalos();equipe();opts();lista();prazos();motivos();relatorio();if(SETOR==='gp'){contratos();medicoes();renov();confer();mudou();if(FIN)custo()}}
+
+function stats(){
+ const ab=P.filter(p=>p.aberto);
+ const by=(arr,k)=>{const m={};arr.forEach(p=>{(m[p[k]]??=[]).push(p)});return Object.entries(m).sort((a,b)=>b[1].length-a[1].length)};
+ const dep=by(ab,'dep'),tipo=by(ab,'tipo'),resp=by(ab,'resp');
+ const velhos=ab.filter(p=>p.idade>180);
+ // medições
+ const ativos=new Set(P.filter(p=>p.cheg>='2026-01').map(p=>p.ct));
+ const ref=new Date(HOJE.getFullYear(),HOJE.getMonth()-1,1);
+ const med={};P.filter(p=>p.tipo.startsWith('Medição')&&p.per&&/^\d{3}\/\d{4}$/.test(p.ct)).forEach(p=>{if(!med[p.ct]||p.per>med[p.ct].per)med[p.ct]=p});
+ const meds=Object.values(med).filter(p=>ativos.has(p.ct)).map(p=>{const d=pd(p.per);return {ct:p.ct,emp:p.emp,per:p.per,atraso:(ref.getFullYear()-d.getFullYear())*12+ref.getMonth()-d.getMonth()}}).sort((a,b)=>b.atraso-a.atraso);
+ // contratos (Access) e vigências
+ const MS=30.44*864e5;
+ const K=Object.entries(C).filter(([k,c])=>c.ativo).map(([k,c])=>{const ini=pd(c.ini),fim=pd(c.fim),ult=pd(c.ult);const dur=fim&&ini?fim-ini:0;
+  const dec=dur>0?Math.min(1,Math.max(0,(HOJE-ini)/dur)):null;const exec=c.valor?c.acum/c.valor:0;const saldo=c.valor-c.acum;
+  const mm=ult&&ini?Math.max(1,(ult-ini)/MS):null;const media=mm?c.acum/mm:0;const rest=fim?Math.max(0,(fim-(ult||ini))/MS):0;const proj=saldo-media*rest;
+  const est=!dur?'erro':proj<0?'co':dec!=null&&exec<dec-.15?'am':'g2';
+  const rp=P.filter(p=>p.ct===k&&p.tipo==='Renovação').sort((a,b)=>(a.cheg>b.cheg?-1:1))[0];
+  return {ct:k,...c,iniD:ini,fimD:fim,dec,exec,saldo,media,rest,proj,est,dv:fim?Math.round((fim-HOJE)/864e5):null,ren:rp}}).sort((a,b)=>b.valor-a.valor);
+ const rens=K.filter(k=>k.fimD&&k.est!=='erro').map(k=>({ct:k.ct,emp:k.emp,v:k.fimD,dv:k.dv,ta:k.ta,concl:k.ren?k.ren.concl:false,temProc:!!k.ren,dep:k.ren?k.ren.dep:'sem processo de renovação',sit:k.ren?k.ren.sit:''})).sort((a,b)=>a.v-b.v);
+ // conferência
+ const sig={};P.forEach(p=>{if(p.siged)(sig[p.siged]??=[]).push(p)});
+ const checks=[
+  {t:'Sem departamento atual',d:'Não dá para saber onde o processo está.',l:P.filter(p=>p.dep==='Sem registro'&&p.aberto)},
+  {t:'Sem responsável',d:'Processo sem servidor da Divisão designado.',l:P.filter(p=>p.resp==='Sem resp.'&&p.aberto)},
+  {t:'Medição não lançada no Access/ORC',d:'Medições em aberto sem marcação de inclusão.',l:P.filter(p=>p.tipo.startsWith('Medição')&&p.acc!=='SIM'&&p.aberto)},
+  {t:'Sobrestado com pagamento “Apta”',d:'Medição apta a pagar, mas o processo está sobrestado.',l:P.filter(p=>p.sit==='SOBRESTADO'&&p.pd==='Apta')},
+  {t:'Valor zerado',d:'Processos de medição ou renovação sem valor.',l:P.filter(p=>!p.val&&/Medição|Renovação/.test(p.tipo))},
+  {t:'Nº SIGED repetido ou vazio',d:'Dois registros com o mesmo número, ou sem número.',l:[...Object.values(sig).filter(a=>a.length>1).flat(),...P.filter(p=>!p.siged)]},
+  {t:'Contrato fora do cadastro Access',d:'Nº de contrato que não existe na tabela Cadastro Empresas.',l:P.filter(p=>/^\d{3}\/\d{4}$/.test(p.ct)&&!C[p.ct]&&p.aberto)},
+  {t:'Vigência vencida no Access',d:'Termo aditivo ainda “em andamento” com fim já passado: falta lançar o novo TA?',l:[],k:K.filter(k=>k.dv!=null&&k.dv<0&&k.est!=='erro')},
+  {t:'Datas de vigência inválidas',d:'Fim igual ou anterior ao início no Access.',l:[],k:K.filter(k=>k.est==='erro')},
+  {t:'Medição sem período',d:'Sem período de medição informado.',l:P.filter(p=>p.tipo.startsWith('Medição')&&!p.per)}
+ ];
+ S={prazo:P.filter(p=>p.pzD&&!p.concl).sort((a,b)=>a.pdias-b.pdias),ext:P.filter(p=>p.ext&&!p.concl),ab,dep,tipo,resp,velhos,meds,rens,K,checks,saldoAt:K.reduce((s,k)=>s+Math.max(0,k.saldo),0),valAb:ab.reduce((s,p)=>s+p.val,0),parados:ab.filter(p=>p.parado)};
+}
+
+function barStack(rows,max){return rows.map(([n,arr])=>{const c=[0,0,0,0];arr.forEach(p=>c[fx(p.idade)]++);
+ return `<div class="brow"><span class="lb" title="${esc(n)}">${esc(n)}</span><div class="bar" style="width:${Math.max(4,arr.length/max*100)}%">${c.map((v,i)=>v?`<i style="width:${v/arr.length*100}%;background:${FX[i].c}" title="${FX[i].n}: ${v}"></i>`:'').join('')}</div><span class="v num">${arr.length}</span></div>`}).join('')}
+
+function hero(){
+ const {ab,dep,velhos,rens,meds,valAb,parados}=S;const top=dep[0];const leg0=FX.map(f=>`<span><i style="background:${f.c}"></i>${f.n}</span>`).join('');$('#legIdade').innerHTML=leg0;$('#legIdade2').innerHTML=leg0;
+ if(SETOR!=='gp'){const pzV=S.prazo.filter(p=>p.pdias<0),pz7=S.prazo.filter(p=>p.pdias>=0&&p.pdias<=7);
+  $('#titulo').textContent=ab.length?`${nf(ab.length)} processos em aberto${S.prazo.length?`; ${pzV.length} com prazo vencido`:''}`:'Nenhum processo registrado ainda';
+  $('#kpis').innerHTML=[[nf(ab.length),'processos em aberto'],[nf(pzV.length),'prazos vencidos',1],[nf(pz7.length),'vencem em 7 dias',1],[nf(S.ext.length),'demandas externas em aberto'],[nf(velhos.length),'abertos há mais de 180 dias',1],[nf(PA.filter(p=>(p.setor||'gp')===SETOR&&p.concl).length),'concluídos']].map(([v,t,b])=>`<div class="kpi"><b class="num${b?' bad':''}">${esc(v)}</b><span>${esc(t)}</span></div>`).join('');
+  $('#achados').innerHTML=ab.length?[...pzV.slice(0,3).map(p=>[`Prazo vencido há ${-p.pdias} dias: ${esc(p.tipo)} – ${esc((p.obj||p.siged).slice(0,70))}${p.ext?' ('+esc(p.orgao||'externa')+')':''}.`,1]),...(top?[[`${esc(top[0])} está com ${top[1].length} dos processos em aberto.`,0]]:[])].map(([t,b])=>`<li class="${b?'bad':''}">${t}</li>`).join('')||'<li>Use a aba Incluir e prazos para registrar os processos e demandas deste setor.</li>':'<li>Use a aba Incluir e prazos para registrar os processos e demandas deste setor. Os gráficos se montam sozinhos conforme a base cresce.</li>';
+  $('#chDep').innerHTML=dep.length?barStack(dep.slice(0,9),dep[0][1].length):'<p style="color:#cfe4dd">Sem processos em aberto.</p>';return}
+ const pc=Math.round(top[1].length/ab.length*100);
+ $('#titulo').textContent=`${nf(ab.length)} processos em aberto; ${pc}% deles estão na ${top[0]}`;
+ const ren90=rens.filter(r=>r.dv>=0&&r.dv<=120&&!r.concl);const medAtr=meds.filter(m=>m.atraso>=4);
+ $('#kpis').innerHTML=[[nf(ab.length),'processos em aberto'],...(FIN?[[brl(valAb),'em valor aguardando']]:[]),[nf(velhos.length),'abertos há mais de 180 dias',1],[nf(parados.length),'sobrestados sem pagamento',1],[brl(S.saldoAt),'saldo nos contratos vigentes'],[nf(S.K.filter(k=>k.dv!=null&&k.dv>=0&&k.dv<=90).length),'contratos vencem em 90 dias',1]].map(([v,t,b])=>`<div class="kpi"><b class="num${b?' bad':''}">${esc(v)}</b><span>${esc(t)}</span></div>`).join('');
+ const vTop=top[1].reduce((s,p)=>s+p.val,0);const mi=ab.reduce((a,p)=>p.idade>a.idade?p:a,ab[0]);
+ const ach=[[`${esc(top[0])} segura ${top[1].length} processos${FIN?` (${brl(vTop)})`:''}, com idade média de ${Math.round(top[1].reduce((s,p)=>s+p.idade,0)/top[1].length)} dias.`,1],
+  [`${velhos.length} processos passaram de 180 dias em aberto; o mais antigo tem ${nf(mi.idade)} dias (${esc(mi.tipo)}, contrato ${esc(mi.ct)}).`,1],
+  [`${medAtr.length} contratos ativos estão com a última medição aberta há 4 meses ou mais.`,medAtr.length],
+  [`${S.K.filter(k=>k.est==='co').length} contratos devem esgotar o saldo antes do fim da vigência no ritmo atual de medição.`,S.K.filter(k=>k.est==='co').length],[`${ren90.length} contratos vencem nos próximos 120 dias sem renovação concluída.`,ren90.length]];
+ const pzA=S.prazo.filter(p=>p.pdias<=7);if(S.prazo.length)ach.unshift([`${pzA.length} prazos de resposta vencem em até 7 dias ou já venceram (${pzA.filter(p=>p.ext).length} de demandas externas).`,pzA.length]);
+ $('#achados').innerHTML=ach.map(([t,b])=>`<li class="${b?'bad':''}">${t}</li>`).join('');
+  $('#chDep').innerHTML=barStack(dep.slice(0,9),dep[0][1].length);
+}
+
+function mes(){
+ const s=$('#chMes');const m={};P.forEach(p=>{if(p.cheg)m[p.cheg.slice(0,7)]=(m[p.cheg.slice(0,7)]||0)+1});
+ const ks=Object.keys(m).sort();if(!ks.length){$('#entSub').textContent='Ainda sem registros.';s.innerHTML='';return}const vals=ks.map(k=>m[k]);const mx=Math.max(...vals);const media=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+ $('#entSub').textContent=`Chegada no setor, ${ks.length} meses · média de ${media} por mês`;
+ const ML=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight,l=4,b=22,t=16,bw=(W-l)/ks.length;
+  s.innerHTML=ks.map((k,i)=>{const h=(H-b-t)*m[k]/mx,x=l+i*bw;const lb=(+k.slice(5)===1||i===0)?`${ML[+k.slice(5)-1]}/${k.slice(2,4)}`:'';
+   return `<rect x="${x+1}" y="${H-b-h}" width="${Math.max(1,bw-3)}" height="${h}" rx="2" fill="${m[k]>=media*1.5?'#ff6f59':'#e6f5c8'}" opacity=".9"><title>${k}: ${m[k]}</title></rect>${lb&&(W>420||+k.slice(5)===1)?`<text x="${x+1}" y="${H-6}" fill="#cfe4dd" font-size="12">${lb}</text>`:''}`}).join('')+
+   `<line x1="0" x2="${W}" y1="${H-b-(H-b-t)*media/mx}" y2="${H-b-(H-b-t)*media/mx}" stroke="#cfe4dd" stroke-dasharray="3 4"/>`};
+ obs(s,draw);
+}
+
+function contratos(){
+ const K=S.K.filter(k=>k.est!=='erro');const co=K.filter(k=>k.est==='co'),am=K.filter(k=>k.est==='am');
+ $('#kTit').textContent=`${K.length} contratos vigentes, ${brl(S.saldoAt)} de saldo; ${co.length} devem esgotar antes do fim`;
+ const cor={g2:'var(--g2)',am:'var(--am)',co:'var(--co)'};
+ $('#chCt').innerHTML=K.map(k=>`<div class="ct" title="${esc(k.emp)}"><b>${esc(k.ct)}</b><div class="tk"><i style="width:${Math.min(100,k.exec*100)}%;background:${cor[k.est]}"></i>${k.dec!=null?`<b style="left:calc(${k.dec*100}% - 1px)"></b>`:''}</div><span class="num" style="text-align:right">${Math.round(k.exec*100)}% de ${brl(k.valor)}</span><small>${esc(k.emp.slice(0,42))} · ${esc(k.ta)} · saldo ${brl(Math.max(0,k.saldo))} · prazo ${k.dec==null?'—':Math.round(k.dec*100)+'%'}${k.ult?' · última medição '+esc(k.ult.split('-').reverse().slice(1).join('/')):' · sem medição neste TA'}</small></div>`).join('');
+ const pr=[...K].filter(k=>k.nmed).sort((a,b)=>a.proj-b.proj);const mx=Math.max(...pr.map(k=>Math.abs(k.proj)));
+ $('#proj').innerHTML=pr.map(k=>{const w=Math.abs(k.proj)/mx*50;return `<div class="lbar" style="grid-template-columns:4.6em minmax(0,1fr) 5.8em"><span><b>${esc(k.ct)}</b></span><div class="t" style="position:relative;background:none;border-left:0"><span style="position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)"></span><i style="position:absolute;height:100%;${k.proj<0?`right:50%`:`left:50%`};width:${w}%;background:${k.proj<0?'var(--co)':'var(--g2)'}"></i></div><span class="v num">${k.proj<0?'−':''}${brl(Math.abs(k.proj))}</span></div>`}).join('')+'<div class="leg"><span><i style="background:var(--co)"></i>falta (precisa de aditivo de valor)</span><span><i style="background:var(--g2)"></i>sobra prevista</span></div>';
+ $('#vig').innerHTML=[...K].sort((a,b)=>a.dv-b.dv).map(k=>`<div class="r"><span><b>${esc(k.ct)}</b> · ${esc(k.emp.slice(0,30))}</span><span class="num tag ${k.dv<0?'bad':k.dv<=90?'warn':'ok'}">${k.fimD.toLocaleDateString('pt-BR')}</span><small>${esc(k.ta)} · ${k.dv<0?`venceu há ${-k.dv} dias`:`faltam ${k.dv} dias`} · renovação: ${k.ren?esc(k.ren.dep)+(k.ren.concl?' (concluída)':' (em aberto)'):'sem processo'}</small></div>`).join('');
+}
+function gargalos(){
+ const {tipo,ab}=S;$('#gTit').textContent=ab.length?`${S.velhos.length} processos passaram de 180 dias`:'Gargalos';
+ $('#chTipo').innerHTML=tipo.length?barStack(tipo,tipo[0][1].length):'<p class="mut">Sem processos em aberto.</p>';
+ $('#antigos').innerHTML=[...ab].sort((a,b)=>b.idade-a.idade).slice(0,10).map(p=>`<div class="r"><span><b>${esc(p.tipo)}</b> · ${esc(p.ct)} · ${esc(p.emp.slice(0,34))}</span><span class="num tag bad">${nf(p.idade)} dias</span><small>${esc(p.dep)} · ${esc(p.sit)}${p.parD!=null?` há ${p.parD} dias (${esc(p.mot.toLowerCase())})`:''} · ${esc(p.resp)} · ${esc(p.siged)}</small></div>`).join('');
+}
+
+function medicoes(){
+ const {meds}=S;const mx=Math.max(6,...meds.map(m=>m.atraso));const n4=meds.filter(m=>m.atraso>=4).length;
+ $('#mTit').textContent=`${n4} de ${meds.length} contratos ativos com medição atrasada 4 meses ou mais`;
+ const M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+ $('#chMed').innerHTML=meds.map(m=>{const c=m.atraso<=1?'var(--g2)':m.atraso<=3?'var(--am)':'var(--co)';const[a,mm]=m.per.split('-');
+  return `<div class="lbar" style="break-inside:avoid" title="${esc(m.emp)}"><span><b>${esc(m.ct)}</b></span><div class="t"><i style="width:${Math.max(3,Math.max(0,m.atraso)/mx*100)}%;background:${c}"></i></div><span class="v num">${M[+mm-1]}/${a.slice(2)}</span></div>`}).join('');
+}
+
+function renov(){
+ const {rens}=S;const s=$('#chRen');const ab=rens.filter(r=>!r.concl);
+ const prox=ab.filter(r=>r.dv>=0&&r.dv<=120),venc=ab.filter(r=>r.dv<0);
+ $('#rTit').textContent=`${prox.length} contratos vencem em 120 dias sem renovação concluída`;
+ const row=r=>`<div class="r"><span><b>${esc(r.ct)}</b> · ${esc(r.emp.slice(0,36))}</span><span class="num tag ${r.dv<0?'bad':r.dv<60?'warn':'ok'}">${r.v.toLocaleDateString('pt-BR')}</span><small>${esc(r.ta)} · renovação: ${esc(r.dep)}${r.sit?' · '+esc(r.sit):''} · ${r.dv<0?`venceu há ${-r.dv} dias`:`faltam ${r.dv} dias`}</small></div>`;
+ $('#renProx').innerHTML=prox.map(row).join('')||'<p class="mut">Nenhuma.</p>';$('#renVenc').innerHTML=venc.map(row).join('')||'<p class="mut">Nenhuma.</p>';
+ const d0=new Date(HOJE.getFullYear(),HOJE.getMonth()-6,1),d1=new Date(HOJE.getFullYear(),HOJE.getMonth()+9,1);
+ const vis=rens.filter(r=>r.v>=d0&&r.v<d1);
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight,l=8,r=8,t=34,b=26,X=d=>l+(d-d0)/(d1-d0)*(W-l-r);let out='';
+  for(let d=new Date(d0);d<d1;d.setMonth(d.getMonth()+1)){const x=X(d);out+=`<line x1="${x}" x2="${x}" y1="${t-6}" y2="${H-b}" stroke="var(--line)"/>`;if(W>520||d.getMonth()%3===0)out+=`<text x="${x+3}" y="${H-8}" font-size="12" fill="var(--mut)">${d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')}${d.getMonth()===0?'/'+String(d.getFullYear()).slice(2):''}</text>`}
+  const xh=X(HOJE);out+=`<line x1="${xh}" x2="${xh}" y1="14" y2="${H-b}" stroke="var(--ink)" stroke-width="2"/><text x="${xh+5}" y="22" font-size="12.5" font-weight="600" fill="var(--ink)">hoje</text>`;
+  const lanes=[];vis.forEach(v=>{const x=X(v.v);let i=lanes.findIndex(e=>x-e>58);if(i<0){i=lanes.length;lanes.push(0)}lanes[i]=x;v._x=x;v._l=i});
+  const lh=Math.min(30,(H-t-b)/Math.max(1,lanes.length));
+  out+=vis.map(v=>{const y=t+v._l*lh+lh/2;const c=v.concl?'var(--g2)':v.dv<0?'var(--co)':'var(--am)';return `<circle cx="${v._x}" cy="${y}" r="6" fill="${c}"><title>${esc(v.ct)} ${esc(v.emp)} · ${v.v.toLocaleDateString('pt-BR')}</title></circle><text x="${v._x+9}" y="${y+4}" font-size="12" fill="var(--ink)" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">${esc(v.ct.slice(0,3))}</text>`}).join('');
+  s.innerHTML=out};
+ obs(s,draw);
+}
+
+function equipe(){
+ const {resp}=S;if(!resp.length){$('#eTit').textContent='Equipe';$('#eQtd').innerHTML=$('#eVal').innerHTML='<p class="mut">Sem processos em aberto.</p>';return}$('#eTit').textContent=`${esc(resp[0][0])} concentra ${resp[0][1].length} dos ${S.ab.length} processos em aberto`;
+ const mq=resp[0][1].length,vv=resp.map(([n,a])=>[n,a.reduce((s,p)=>s+p.val,0),a]).sort((a,b)=>b[1]-a[1]);
+ $('#eQtd').innerHTML=resp.map(([n,a])=>{const v=a.filter(p=>p.idade>180).length;return `<div class="lbar"><span>${esc(n)}</span><div class="t"><i style="width:${(a.length-v)/mq*100}%;background:var(--g2)"></i><i style="width:${v/mq*100}%;background:var(--co)"></i></div><span class="v num">${a.length}</span></div>`}).join('')+'<div class="leg"><span><i style="background:var(--g2)"></i>até 180 dias</span><span><i style="background:var(--co)"></i>mais de 180 dias</span></div>';
+ $('#eVal').innerHTML=vv.map(([n,v])=>`<div class="lbar"><span>${esc(n)}</span><div class="t"><i style="width:${v/vv[0][1]*100}%;background:var(--g2)"></i></div><span class="v num">${brl(v)}</span></div>`).join('');
+}
+
+function confer(){
+ const tot=S.checks.reduce((s,c)=>s+(c.k||c.l).length,0);$('#cTit').textContent=`${tot} registros pedem correção na planilha`;
+ $('#checks').innerHTML=S.checks.map(c=>`<details class="box"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:start"><span><b>${esc(c.t)}</b><br><span class="mut" style="font-size:13.5px">${esc(c.d)}</span></span><span class="num tag ${(c.k||c.l).length?'bad':'ok'}" style="font-size:15px">${(c.k||c.l).length}</span></summary>${(c.k||[]).map(k=>`<div class="r"><span><b>${esc(k.ct)}</b> · ${esc(k.ta)} · ${esc(k.emp.slice(0,30))}</span><span class="num mut">${esc(k.ini)} → ${esc(k.fim)}</span></div>`).join('')}${c.l.slice(0,40).map(p=>`<div class="r"><span>${esc(p.siged||'sem nº')} · ${esc(p.tipo)} · ${esc(p.ct)}</span><span class="num mut">${esc(p.resp)}</span></div>`).join('')}${c.l.length>40?`<p class="mut">e mais ${c.l.length-40}…</p>`:''}</details>`).join('');
+}
+
+let lim=40,sk='idade',sd=-1;
+function filtrados(){
+ const q=$('#q').value.trim().toLowerCase(),st=$('#fSt').value,t=$('#fTipo').value,r=$('#fResp').value,d=$('#fDep').value;
+ return P.filter(p=>(!st||(st==='aberto'?p.aberto:st==='parado'?p.parado:p.concl))&&(!t||p.tipo===t)&&(!r||p.resp===r)&&(!d||p.dep===d)&&(!q||`${p.siged} ${p.ct} ${p.emp} ${p.obj}`.toLowerCase().includes(q)))
+  .sort((a,b)=>(a[sk]>b[sk]?1:a[sk]<b[sk]?-1:0)*sd);
+}
+function lista(){
+ const f=filtrados();$('#pCont').textContent=`${nf(f.length)} processos${FIN?' · '+brl(f.reduce((s,p)=>s+p.val,0)):''}`;
+ $('#tb').innerHTML=f.slice(0,lim).map(p=>{const k=fx(p.idade);const lk=/^https:\/\//.test(p.link)?`<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.siged)}</a>`:esc(p.siged);
+  return `<tr><td data-l="Dias" class="n"><span class="num tag ${p.concl?'':k>=3?'bad':k===2?'warn':'ok'}">${nf(p.idade)}</span></td><td data-l="SIGED" class="num">${lk}</td><td data-l="Tipo">${esc(p.tipo)}${p.ext?`<div><span class="tag warn">${esc(p.orgao||'externa')}</span></div>`:''}${p.pzD&&!p.concl?`<div><span class="tag ${p.pdias<0?'bad':p.pdias<=5?'warn':''}">prazo ${p.pzD.toLocaleDateString('pt-BR')}</span></div>`:''}</td><td data-l="Contrato"><b>${esc(p.ct)}</b> ${esc(p.emp)}<div class="obj">${esc(p.obj.slice(0,90))}</div></td><td data-l="Onde está">${esc(p.dep)}</td><td data-l="Situação">${esc(p.sit)}${p.pd?` · ${esc(p.pd)}`:''}${p.parD!=null?`<div class="obj">há ${nf(p.parD)} dias${p.mot?' · '+esc(p.mot.toLowerCase()):''}</div>`:''}</td><td data-l="Resp.">${esc(p.resp)}</td><td data-l="Valor" class="n num fin">${moeda(p.val)}</td><td><button class="btn sec ed" type="button" data-k="${esc(p._k)}" style="min-height:36px;padding:4px 10px;font-size:13.5px">Editar</button></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nenhum processo com esses filtros.</td></tr>';
+ $('#bMais').style.display=f.length>lim?'':'none';$('#pMsg').textContent=f.length>lim?`mostrando ${lim} de ${f.length}`:'';
+}
+function opts(){
+ const opt=(id,k,lab)=>{const v=$(id).value;$(id).innerHTML=`<option value="">${lab}</option>`+[...new Set(P.map(p=>p[k]))].sort().map(v=>`<option>${esc(v)}</option>`).join('');$(id).value=v};
+ opt('#fTipo','tipo','Todos os tipos');opt('#fResp','resp','Todos os responsáveis');opt('#fDep','dep','Todos os departamentos');
+ const v=$('#iaEsc').value;$('#iaEsc').innerHTML='<option value="geral">Visão geral do setor</option><option value="ext">Demandas externas e prazos</option>'+[...new Set(P.map(p=>p.resp))].filter(r=>r!=='Sem resp.').sort().map(r=>`<option value="r:${esc(r)}">Carteira de ${esc(r)}</option>`).join('');$('#iaEsc').value=v||'geral';
+ const dl=(id,arr)=>{$(id).innerHTML=[...new Set(arr.filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('')};
+ dl('#dlCt',Object.keys(C));dl('#dlResp',P.map(p=>p.resp).filter(r=>r!=='Sem resp.'));dl('#dlDep',P.map(p=>p.dep).filter(d=>d!=='Sem registro'));
+ dl('#dlOrg',['TCE-AM','CGM','MP-AM','PGM','Câmara Municipal de Manaus','TRE-AM','Defensoria Pública','Corpo de Bombeiros','Gabinete do Secretário','Empresa contratada',...P.map(p=>p.orgao)]);
+}
+function filtros(){
+ ['#q','#fSt','#fTipo','#fResp','#fDep'].forEach(s=>$(s).addEventListener('input',()=>{lim=40;lista()}));
+ $('#bMais').onclick=()=>{lim+=60;lista()};
+ document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sd=sk===k?-sd:(k==='idade'||k==='val'?-1:1);sk=k;lista()});
+ $('#bCsv').onclick=async()=>{const f=filtrados();const cols=['siged','tipo','ct','emp','obj','dep','sit','pd','resp',...(FIN?['val']:[]),'ab','idade','prazo','ext','orgao','obs'];
+  const csv=[cols.join(';'),...f.map(p=>cols.map(c=>`"${String(c==='val'?moeda(p.val):(p[c]??'')).replace(/"/g,'""')}"`).join(';'))].join('\n');
+  try{await navigator.clipboard.writeText(csv);$('#pMsg').textContent=`${f.length} linhas copiadas — cole no Excel.`}catch(e){$('#pMsg').textContent='Não foi possível copiar neste navegador.'}};
+}
+
+function resumo(esc0){
+ const base=esc0.startsWith('r:')?S.ab.filter(p=>p.resp===esc0.slice(2)):esc0==='ext'?S.ab.filter(p=>p.ext||p.pzD):S.ab;
+ const g=(arr,k)=>{const m={};arr.forEach(p=>{m[p[k]]=m[p[k]]||{n:0,valor:0};m[p[k]].n++;m[p[k]].valor+=p.val});return m};
+ return {data_hoje:HOJE.toLocaleDateString('pt-BR'),escopo:esc0==='geral'?SN():esc0==='ext'?'Demandas externas e processos com prazo':'Responsável '+esc0.slice(2),
+  prazos_de_resposta:S.prazo.map(p=>({siged:p.siged,tipo:p.tipo,objeto:p.obj.slice(0,100),prazo:p.pzD.toLocaleDateString('pt-BR'),dias_restantes:p.pdias,externa:!!p.ext,orgao:p.orgao||'',resp:p.resp,onde:p.dep})),
+  em_aberto:base.length,valor_em_aberto:Math.round(base.reduce((s,p)=>s+p.val,0)),mais_de_180_dias:base.filter(p=>p.idade>180).length,
+  por_departamento:g(base,'dep'),por_tipo:g(base,'tipo'),por_responsavel:esc0==='geral'?g(base,'resp'):undefined,
+  mais_antigos:[...base].sort((a,b)=>b.idade-a.idade).slice(0,12).map(p=>({siged:p.siged,tipo:p.tipo,contrato:p.ct,empresa:p.emp,objeto:p.obj.slice(0,80),onde:p.dep,situacao:p.sit,dias:p.idade,valor:p.val,resp:p.resp})),
+  medicoes_atrasadas:S.meds.filter(m=>m.atraso>=3).map(m=>({contrato:m.ct,empresa:m.emp,ultimo_periodo:m.per,meses_atraso:m.atraso})),
+  renovacoes:S.rens.filter(r=>!r.concl&&r.dv<=120).map(r=>({contrato:r.ct,empresa:r.emp,vencimento:r.v.toLocaleDateString('pt-BR'),dias:r.dv,onde:r.dep,situacao:r.sit})),
+  conferencia:S.checks.map(c=>({item:c.t,qtd:(c.k||c.l).length})),
+  contratos_vigentes:S.K.map(k=>({contrato:k.ct,empresa:k.emp,termo:k.ta,fim_vigencia:k.fim,valor:Math.round(k.valor),medido:Math.round(k.acum),saldo:Math.round(k.saldo),pct_prazo:k.dec==null?null:Math.round(k.dec*100),pct_executado:Math.round(k.exec*100),saldo_projetado_fim:Math.round(k.proj),ultima_medicao_access:k.ult}))};
+}
+
+const dt=d=>d?d.toLocaleDateString('pt-BR'):'—';
+const linha=p=>`${p.siged||'sem nº'} – ${p.tipo}${p.ct?' – contrato '+p.ct:''}${p.emp?' ('+p.emp.slice(0,40)+')':''}`;
+function relatorio(){
+ const esc0=$('#iaEsc').value||'geral',fmt=$('#iaFmt').value;
+ const base=esc0.startsWith('r:')?S.ab.filter(p=>p.resp===esc0.slice(2)):esc0==='ext'?S.ab.filter(p=>p.ext||p.pzD):S.ab;
+ const escopo=esc0==='geral'?SN():esc0==='ext'?'Demandas externas e processos com prazo':'Carteira de '+esc0.slice(2);
+ const val=a=>brl(a.reduce((s,p)=>s+p.val,0));
+ const g={};base.forEach(p=>{(g[p.dep]??=[]).push(p)});const deps=Object.entries(g).sort((a,b)=>b[1].length-a[1].length);
+ const velhos=base.filter(p=>p.idade>180),sob=base.filter(p=>p.parado);
+ const pz=S.prazo.filter(p=>base.includes(p)),pzV=pz.filter(p=>p.pdias<0),pz7=pz.filter(p=>p.pdias>=0&&p.pdias<=7);
+ const ant=[...base].sort((a,b)=>b.idade-a.idade);
+ const K=S.K.filter(k=>k.est!=='erro');const kv=K.filter(k=>k.dv!=null&&k.dv>=0&&k.dv<=90).sort((a,b)=>a.dv-b.dv),kvenc=K.filter(k=>k.dv<0),krisco=K.filter(k=>k.est==='co').sort((a,b)=>a.proj-b.proj);
+ const geral=esc0==='geral'&&SETOR==='gp';const L=[];const H=s=>{L.push('',s.toUpperCase())};
+ if(fmt==='exec'){
+  L.push('RELATÓRIO DE ACOMPANHAMENTO – '+escopo.toUpperCase(),`Data: ${dt(HOJE)}`);
+  H('1. Situação geral');
+  L.push(`${base.length} processos em aberto${FIN?', somando '+val(base):''}. ${velhos.length} estão abertos há mais de 180 dias e ${sob.length} estão sobrestados sem pagamento.`);
+  {const mm={};sob.forEach(p=>{const k=p.mot||'sem motivo';mm[k]=(mm[k]||0)+1});const me=Object.entries(mm).sort((a,b)=>b[1]-a[1]);if(me.length)L.push(`Motivos de sobrestamento no SIGED: ${me.slice(0,4).map(([k,v])=>`${k.toLowerCase()} (${v})`).join(', ')}.`)}
+  if(deps.length)L.push(`Maior concentração: ${deps.slice(0,3).map(([d,a])=>`${d} (${a.length} processos${FIN?', '+val(a):''})`).join('; ')}.`);
+  H('2. Prazos de resposta');
+  if(!pz.length)L.push('Nenhum processo em aberto com prazo de resposta registrado.');
+  else{L.push(`${pz.length} processos com prazo; ${pzV.length} vencidos e ${pz7.length} vencem nos próximos 7 dias.`);[...pzV,...pz7].slice(0,8).forEach(p=>L.push(`• ${linha(p)}${p.ext?' – '+(p.orgao||'demanda externa'):''}: prazo ${dt(p.pzD)} (${p.pdias<0?'vencido há '+(-p.pdias)+' dias':p.pdias===0?'vence hoje':'faltam '+p.pdias+' dias'}), em ${p.dep}.`))}
+  if(geral){
+   H('3. Contratos');
+   L.push(`${K.length} contratos vigentes, com saldo de ${brl(S.saldoAt)}.`);
+   if(kv.length){L.push(`Vencem nos próximos 90 dias (${kv.length}):`);kv.forEach(k=>L.push(`• ${k.ct} – ${k.emp.slice(0,40)}: vence em ${dt(k.fimD)}; renovação ${k.ren?(k.ren.concl?'concluída':'em aberto na '+k.ren.dep):'sem processo aberto'}.`))}
+   if(kvenc.length)L.push(`Com vigência vencida no Access (conferir lançamento do novo termo aditivo): ${kvenc.map(k=>k.ct).join(', ')}.`);
+   if(krisco.length){L.push(`Risco de esgotar o saldo antes do fim, no ritmo atual de medição (${krisco.length}):`);krisco.slice(0,6).forEach(k=>L.push(`• ${k.ct} – ${k.emp.slice(0,40)}: saldo ${brl(Math.max(0,k.saldo))}, ${Math.round(k.exec*100)}% executado com ${k.dec==null?'—':Math.round(k.dec*100)+'%'} do prazo; falta estimada de ${brl(-k.proj)}.`))}
+   const ma=S.meds.filter(m=>m.atraso>=4);
+   H('4. Medições');
+   L.push(ma.length?`${ma.length} contratos ativos estão com a última medição aberta há 4 meses ou mais: ${ma.slice(0,12).map(m=>`${m.ct} (${m.per.split('-').reverse().join('/')})`).join(', ')}.`:'Medições em dia nos contratos ativos.');
+  }
+  H((geral?'5':'3')+'. Processos mais antigos em aberto');
+  ant.slice(0,6).forEach(p=>L.push(`• ${linha(p)}: ${nf(p.idade)} dias, ${p.sit.toLowerCase()} em ${p.dep}.`));
+  if(geral){const ck=S.checks.filter(c=>(c.k||c.l).length);if(ck.length){H('6. Ajustes necessários na base');ck.forEach(c=>L.push(`• ${c.t}: ${(c.k||c.l).length}.`))}}
+  H('Encaminhamentos');let n=0;const E=s=>L.push(`${++n}. ${s}`);
+  if(pzV.length)E(`Responder imediatamente os ${pzV.length} processos com prazo vencido${pzV.some(p=>p.ext)?', priorizando as demandas de órgãos externos':''}.`);
+  if(pz7.length)E(`Preparar resposta dos ${pz7.length} processos com prazo nos próximos 7 dias.`);
+  if(geral&&kv.filter(k=>!(k.ren&&k.ren.concl)).length)E(`Acelerar as renovações dos contratos ${kv.filter(k=>!(k.ren&&k.ren.concl)).slice(0,6).map(k=>k.ct).join(', ')}, que vencem em até 90 dias.`);
+  if(geral&&krisco.length)E(`Avaliar aditivo de valor ou readequação do ritmo de serviços nos contratos ${krisco.slice(0,4).map(k=>k.ct).join(', ')}.`);
+  deps.filter(([d,a])=>a.filter(p=>p.idade>180).length>=5).slice(0,3).forEach(([d,a])=>E(`Solicitar à ${d} posicionamento sobre ${a.filter(p=>p.idade>180).length} processos parados há mais de 180 dias.`));
+  if(geral&&S.checks.some(c=>(c.k||c.l).length))E('Corrigir os registros apontados na conferência da base para manter o acompanhamento confiável.');
+  if(!n)E('Manter o acompanhamento semanal.');
+ }else if(fmt==='despacho'){
+  const alvo=deps.filter(([d])=>d!=='Sem registro'&&!/^DET/.test(d)).slice(0,3);
+  L.push('MINUTA – SOLICITAÇÃO DE ANDAMENTO DE PROCESSOS',`Manaus, ${HOJE.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'})}.`);
+  alvo.forEach(([d,a],i)=>{const lst=[...a].sort((x,y)=>y.idade-x.idade).slice(0,10);
+   L.push('',`${i+1}) À ${d}`,'Assunto: Solicitação de informações sobre andamento de processos.','',
+    `Senhor(a) Gerente,`,'',`Cumprimentando-o(a), a ${SN()} solicita informações sobre o andamento dos processos abaixo, que se encontram nesse setor, a fim de subsidiar o acompanhamento da execução contratual e evitar prejuízos à continuidade dos serviços nas unidades da SEMED:`,'');
+   lst.forEach(p=>L.push(`• ${p.siged||'sem nº'} – ${p.tipo}${p.ct?', contrato '+p.ct:''}${p.emp?' ('+p.emp.slice(0,40)+')':''} – ${p.obj.slice(0,70)} – ${nf(p.idade)} dias, ${p.sit.toLowerCase()}.`));
+   if(a.length>10)L.push(`(e outros ${a.length-10} processos no setor)`);
+   L.push('','Solicitamos, se possível, retorno no prazo de 5 (cinco) dias úteis, indicando eventuais pendências para a conclusão.','','Atenciosamente,','',SN())});
+  if(!alvo.length)L.push('','Não há processos em aberto em outros setores neste escopo.');
+ }else{
+  L.push('PAUTA DA REUNIÃO SEMANAL – '+escopo.toUpperCase(),`Data: ${dt(HOJE)}`);
+  H('1. Prazos');L.push(pz.length?`${pzV.length} vencidos, ${pz7.length} vencem em 7 dias.`:'Sem prazos registrados.');[...pzV,...pz7].slice(0,6).forEach(p=>L.push(`• ${linha(p)} – ${p.resp} – prazo ${dt(p.pzD)}`));
+  if(geral){H('2. Renovações e contratos');kv.slice(0,8).forEach(k=>L.push(`• ${k.ct} vence ${dt(k.fimD)} – renovação ${k.ren?k.ren.dep:'sem processo'}`));if(!kv.length)L.push('Sem vencimentos nos próximos 90 dias.')}
+  H((geral?'3':'2')+'. Por responsável');
+  const r={};base.forEach(p=>{(r[p.resp]??=[]).push(p)});Object.entries(r).sort((a,b)=>b[1].length-a[1].length).forEach(([n,a])=>{
+   L.push('',`${n}: ${a.length} em aberto${FIN?' ('+val(a)+')':''}, ${a.filter(p=>p.idade>180).length} com mais de 180 dias.`);
+   [...a].sort((x,y)=>y.idade-x.idade).slice(0,3).forEach(p=>L.push(`   – destravar: ${linha(p)} – ${nf(p.idade)} dias em ${p.dep}`))});
+  H('Decisões necessárias');L.push('• Quais processos cobrar formalmente esta semana','• Prioridades de renovação e aditivos','• Ajustes na base apontados na conferência');
+ }
+ L.push('',SETOR==='gp'?'Fonte: painel da Gerência de Planejamento (SIGED'+(B.sync?' consultado em '+B.sync.em.split('T')[0].split('-').reverse().join('/'):'')+', planilha Processos 2025, histórico de contratos do Access e registros da equipe), '+dt(HOJE)+'.':`Fonte: painel da ${SN()} (registros da equipe), ${dt(HOJE)}.`);
+ $('#iaOut').textContent=L.join('\n');$('#iaMsg').textContent='';
+}
+const FMT={exec:'um relatório executivo de no máximo 1 página para a chefia: situação geral em 2 frases, 3 a 5 pontos críticos com números, e encaminhamentos com responsável e prazo sugerido',
+ despacho:'uma minuta de despacho/memorando de cobrança aos departamentos onde há processos parados há mais tempo, citando nº SIGED, objeto e dias parados, em linguagem administrativa formal',
+ reuniao:'uma pauta de reunião semanal da equipe: itens por responsável, o que destravar, decisões necessárias'};
+async function ia(){
+ const o=$('#iaOut'),m=$('#iaMsg');if(!B.ia){m.textContent='A IA não está configurada.';return}
+ const pr=`Você é analista da ${SN()} da Secretaria Municipal de Educação de Manaus (SEMED), que acompanha processos de contratos de manutenção (medições, renovações, reajustes, contratações) no SIGED. Com base APENAS nos dados JSON abaixo, escreva ${FMT[$('#iaFmt').value]}. Português do Brasil, texto simples sem markdown (sem #, sem **), use valores em R$ e números exatos dos dados, não invente fatos. "Em aberto" = processo não arquivado e não pago. Siglas de departamento: GLIQ (liquidação), GEOR (orçamento), FISC (fiscalização), DET (Departamento de Engenharia e Transporte).\n\nDADOS:\n${JSON.stringify(resumo($('#iaEsc').value))}`;
+ o.textContent='Reescrevendo com IA…';$('#bIA').disabled=true;
+ try{const r=await api('ia',{prompt:pr});if(r.erro){o.textContent='';m.textContent=r.erro}else{o.textContent=r.texto;m.textContent='Gerado agora; revise antes de enviar.'}}
+ catch(e){o.textContent='';m.textContent='Não foi possível gerar agora.'}
+ finally{$('#bIA').disabled=false}
+}
+$('#bIA').onclick=ia;$('#setores').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||b.dataset.s===SETOR)return;SETOR=b.dataset.s;try{localStorage.setItem('setor',SETOR)}catch(x){}limpar();$('#fMsg').textContent='';build();render();window.scrollTo({top:0})});$('#cuPdf').onclick=pdfCusto;$('#cuOptB').onclick=()=>{const o=$('#cuOpt');o.hidden=!o.hidden;$('#cuOptB').setAttribute('aria-expanded',String(!o.hidden))};
+$('#cuOpt').addEventListener('change',e=>{const i=e.target;if(i.dataset.area!==undefined){const s=new Set(PDFO.areasOff||[]);i.checked?s.delete(i.dataset.area):s.add(i.dataset.area);PDFO.areasOff=[...s]}else if(i.id)PDFO[i.id]=i.checked;optSave()});
+$('#oTodas').onclick=()=>{PDFO.areasOff=[];optSave();document.querySelectorAll('#oAreas input').forEach(i=>i.checked=true)};
+$('#oNenhuma').onclick=()=>{const all=[...document.querySelectorAll('#oAreas input')];all.forEach(i=>i.checked=false);PDFO.areasOff=all.map(i=>i.dataset.area);optSave()};$('#bPdfRel').onclick=pdfRel;['#cuM0','#cuM1','#cuA','#cuB'].forEach(id=>$(id).addEventListener('change',()=>{CU.m0=+$('#cuM0').value;CU.m1=+$('#cuM1').value;if(CU.m1<CU.m0)CU.m1=CU.m0;CU.a=$('#cuA').value;CU.b=$('#cuB').value===CU.a?'':$('#cuB').value;custo()}));$('#iaEsc').addEventListener('change',relatorio);$('#iaFmt').addEventListener('change',relatorio);
+$('#bCopIA').onclick=async()=>{try{await navigator.clipboard.writeText($('#iaOut').textContent);$('#iaMsg').textContent='Texto copiado.'}catch(e){$('#iaMsg').textContent='Não foi possível copiar.'}};
+
+function mudou(){const s=B.sync;if(!s){document.getElementById('mudou').style.display='none';return}
+ const M=s.mud;const tram=M.filter(m=>m.ch.some(c=>c[0]==='dep'&&c[1])),novoLocal=M.filter(m=>m.ch.some(c=>c[0]==='dep'&&!c[1])),arq=M.filter(m=>m.ch.some(c=>c[0]==='sit'&&c[2]==='ARQUIVADO')),sob=M.filter(m=>m.ch.some(c=>c[0]==='sit'&&c[2]==='SOBRESTADO')),and=M.filter(m=>m.ch.some(c=>c[0]==='sit'&&c[2]==='EM ANDAMENTO'));
+ const [d,h]=s.em.split('T');$('#uTit').textContent=`${s.n} processos consultados no SIGED; ${M.length} estavam diferentes da planilha`;
+ $('#uSub').textContent=`Consulta de ${d.split('-').reverse().join('/')} às ${h}. A partir de agora, local e situação vêm do SIGED.`;
+ const it=[['Mudaram de setor',tram.length,'var(--g2)'],['Local preenchido (estava vazio)',novoLocal.length,'var(--g2)'],['Foram sobrestados',sob.length,'var(--am)'],['Voltaram a andar',and.length,'var(--g2)'],['Foram arquivados',arq.length,'var(--mut)']];const mx=Math.max(...it.map(x=>x[1]),1);
+ $('#uBar').innerHTML=it.map(([n,v,c])=>`<div class="lbar" style="grid-template-columns:minmax(0,13em) minmax(0,1fr) 2.6em"><span>${n}</span><div class="t"><i style="width:${v/mx*100}%;background:${c}"></i></div><span class="v num">${v}</span></div>`).join('')+`<p class="mut" style="font-size:13.5px;margin:10px 0 0">${P.filter(p=>p.sg?.linkCorrigido).length} links foram completados ou corrigidos.</p>`;
+ $('#uList').innerHTML=M.map(m=>{const c=Object.fromEntries(m.ch.map(x=>[x[0],x]));return `<div class="r"><span><b>${esc(m.tipo)}</b> · ${esc(m.ct)} · ${esc(m.siged)}</span><span class="tag ${c.sit?.[2]==='SOBRESTADO'?'warn':c.sit?.[2]==='ARQUIVADO'?'':'ok'}">${esc(c.sit?c.sit[2].toLowerCase():'tramitou')}</span><small>${c.dep?`${esc(c.dep[1]||'sem local')} → ${esc(c.dep[2])}`:esc(P.find(p=>p.id===m.id)?.dep||'')}${c.sit?` · antes: ${esc((c.sit[1]||'—').toLowerCase())}`:''}</small></div>`}).join('');
+}
+function motivos(){const s=S.ab.filter(p=>p.parado);const m={};s.forEach(p=>{const k=p.mot||'Sem motivo registrado';(m[k]??=[]).push(p)});const e=Object.entries(m).sort((a,b)=>b[1].length-a[1].length);if(!e.length){$('#motivos').innerHTML='<p class="mut">Nenhum.</p>';return}
+ $('#motivos').innerHTML=e.map(([k,a])=>{const md=Math.round(a.filter(p=>p.parD!=null).reduce((x,p)=>x+p.parD,0)/Math.max(1,a.filter(p=>p.parD!=null).length));return `<div class="lbar" style="grid-template-columns:minmax(0,12em) minmax(0,1fr) 9em"><span>${esc(k.charAt(0)+k.slice(1).toLowerCase())}</span><div class="t"><i style="width:${a.length/e[0][1].length*100}%;background:var(--am)"></i></div><span class="v num">${a.length} · ${md} dias</span></div>`}).join('');
+}
+
+const MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MNL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const COR_A='#0a7a66',COR_B='#b8c4c0',COR_BT='#6b7874';
+let CU=null;
+function custoBase(){return P.filter(p=>p.per&&p.val&&p.mot!=='DADOS INCORRETOS')}
+const areaDe=p=>(B.areas||{})[p.ct]||'SEM ÁREA CADASTRADA';
+function cuMeses(ano){if(!ano)return[];const r=[];for(let m=CU.m0;m<=CU.m1;m++)r.push(`${ano}-${String(m).padStart(2,'0')}`);return r}
+function agrega(ano){const ms=cuMeses(ano),set=new Set(ms);const L=custoBase().filter(p=>set.has(p.per));
+ const tot={},ar={};ms.forEach(m=>tot[m]=0);L.forEach(p=>{tot[p.per]+=p.val;const a=areaDe(p);ar[a]??={t:0,m:{},c:{}};ar[a].t+=p.val;ar[a].m[p.per]=(ar[a].m[p.per]||0)+p.val;const c=ar[a].c[p.ct]??={emp:p.emp,t:0,m:{}};c.t+=p.val;c.m[p.per]=(c.m[p.per]||0)+p.val});
+ return {ano,ms,L,tot,ar,total:L.reduce((s,p)=>s+p.val,0)}}
+const pct=(a,b)=>b?((a-b)/b*100):null;
+const pctTxt=v=>v==null?'–':(v>0?'+':'')+v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+function perTxt(ano){return CU.m0===CU.m1?`${MNL[CU.m0-1]} de ${ano}`:`${MNL[CU.m0-1]} a ${MNL[CU.m1-1]} de ${ano}`}
+function cuInit(){const anos=[...new Set(custoBase().map(p=>p.per.slice(0,4)))].sort();const y=anos.includes(String(HOJE.getFullYear()))?String(HOJE.getFullYear()):anos.at(-1);
+ const last=Math.max(1,...custoBase().filter(p=>p.per.startsWith(y)).map(p=>+p.per.slice(5)));CU={anos,a:y,b:anos.includes(String(+y-1))?String(+y-1):'',m0:1,m1:last};}
+function cuCtrls(){const o=(arr,v)=>arr.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${l}</option>`).join('');
+ $('#cuM0').innerHTML=o(MNL.map((l,i)=>[i+1,l]),CU.m0);$('#cuM1').innerHTML=o(MNL.map((l,i)=>[i+1,l]),CU.m1);
+ $('#cuA').innerHTML=o(CU.anos.map(a=>[a,a]),CU.a);$('#cuB').innerHTML=o([['','sem comparação'],...CU.anos.filter(a=>a!==CU.a).map(a=>[a,a])],CU.b)}
+function pairSvg(s,ms,A,Bv){const draw=()=>{const W=s.clientWidth,H=s.clientHeight,l=4,b=22,n=ms.length||1,gw=(W-l)/n,two=Bv!=null,bw=Math.max(2,(gw-(two?8:6))/(two?2:1));
+  const hor=bw>=64,tp=hor?22:84;const mx=Math.max(1,...A,...(Bv||[]));let o='';
+  const lab=(cx,top,v,cor)=>!v?'':hor?`<text x="${cx}" y="${top-5}" text-anchor="middle" font-size="11.5" fill="${cor}">${brl(v)}</text>`:`<text transform="translate(${cx+4},${top-5}) rotate(-90)" font-size="11" fill="${cor}">${brl(v)}</text>`;
+  ms.forEach((m,i)=>{const x=l+i*gw+(two?4:3);const hA=(H-b-tp)*A[i]/mx;
+   if(two){const hB=(H-b-tp)*Bv[i]/mx;o+=`<rect x="${x}" y="${H-b-hB}" width="${bw}" height="${hB}" fill="${COR_B}"><title>${CU.b} ${MN[+m.slice(5)-1]}: ${moeda(Bv[i])}</title></rect>`+lab(x+bw/2,H-b-hB,Bv[i],COR_BT)}
+   const xa=two?x+bw:x;o+=`<rect x="${xa}" y="${H-b-hA}" width="${bw}" height="${hA}" fill="${COR_A}"><title>${CU.a} ${MN[+m.slice(5)-1]}: ${moeda(A[i])}</title></rect>`+lab(xa+bw/2,H-b-hA,A[i],COR_A);
+   o+=`<text x="${l+i*gw+gw/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mut)">${gw<30?MN[+m.slice(5)-1][0]:MN[+m.slice(5)-1]}</text>`});
+  s.innerHTML=o};obs(s,draw)}
+let PDFO=(()=>{try{return JSON.parse(localStorage.getItem('pdfopt'))||{}}catch(e){return {}}})();
+function optSave(){try{localStorage.setItem('pdfopt',JSON.stringify(PDFO))}catch(e){}}
+function optUI(nomes){['oCmp','oA','oB','oCat','oVal','oCt'].forEach(k=>{if(PDFO[k]!==undefined)$('#'+k).checked=PDFO[k]});$('#oAt').textContent=`Ano ${CU.a}`;$('#oBt').textContent=CU.b?`Ano ${CU.b}`:'Ano de comparação (escolha um ano acima)';$('#oB').disabled=!CU.b;
+ const off=new Set(PDFO.areasOff||[]);$('#oAreas').innerHTML=nomes.map((a,i)=>`<label class="ck"><input type="checkbox" data-area="${esc(a)}"${off.has(a)?'':' checked'}> ${esc(a.charAt(0)+a.slice(1).toLowerCase())}</label>`).join('')||'<p class="mut">Sem áreas no período.</p>'}
+function custo(){if(!CU)cuInit();cuCtrls();const A=agrega(CU.a),Bx=CU.b?agrega(CU.b):null;
+ const va=A.ms.map(m=>A.tot[m]),vb=Bx?Bx.ms.map(m=>Bx.tot[m]):null;const vp=Bx?pct(A.total,Bx.total):null;
+ $('#cuTit').textContent=`Custo da engenharia de ${perTxt(CU.a)}: ${brl(A.total)}${Bx?` (${pctTxt(vp)} sobre ${CU.b})`:''}`;
+ const com=va.filter(v=>v>0);const imx=va.indexOf(Math.max(...va,0));
+ {const med=G=>{const v=G.ms.map(k=>G.tot[k]).filter(x=>x>0);return v.length?G.total/v.length:0};const top=G=>{const v=G.ms.map(k=>G.tot[k]);const i=v.indexOf(Math.max(...v,0));return v[i]?`${MN[+G.ms[i].slice(5)-1]} · ${brl(v[i])}`:'—'};
+  const K=[[moeda(A.total),`total ${CU.a}`,'a'],...(Bx?[[moeda(Bx.total),`total ${CU.b}, mesmo período`,'b'],[pctTxt(vp),`variação ${CU.a} × ${CU.b}`,'']]:[]),[moeda(med(A)),`média mensal ${CU.a}`,'a'],...(Bx?[[moeda(med(Bx)),`média mensal ${CU.b}`,'b']]:[])];
+  $('#cuK').innerHTML=K.map(([v,l,c])=>`<div class="${c?'k'+c:''}"><b class="num">${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}
+ $('#cuCmpT').textContent=Bx?`${CU.a} comparado com ${CU.b}`:`Por mês de ${CU.a}`;const legH=()=>Bx?`<span style="color:#0a7a66;font-weight:600">■ ${CU.a}</span> · <span style="color:#6b7874;font-weight:600">■ ${CU.b}</span> · ${esc(perTxt('').replace(/ de $/,''))}`:esc(perTxt(CU.a));$('#cuCmpS').innerHTML=legH();
+ pairSvg($('#cuMes'),A.ms,va,vb);
+ $('#cuCmp').innerHTML=`<thead><tr><th>Mês</th><th class="ya">${CU.a}</th>${Bx?`<th class="yb">${CU.b}</th><th>Var.</th>`:''}</tr></thead><tbody>`+A.ms.map((m,i)=>{const p=Bx?pct(va[i],vb[i]):null;return `<tr><td>${MNL[+m.slice(5)-1]}</td><td>${moeda(va[i])}</td>${Bx?`<td>${moeda(vb[i])}</td><td class="${p>0?'up':p<0?'dn':''}">${pctTxt(p)}</td>`:''}</tr>`}).join('')+`<tr class="tt"><td>Total</td><td>${moeda(A.total)}</td>${Bx?`<td>${moeda(Bx.total)}</td><td>${pctTxt(vp)}</td>`:''}</tr></tbody>`;
+ $('#cuMxT').textContent=`Área, empresa e contrato por mês · ${perTxt(CU.a)}`;
+ const areas=Object.entries(A.ar).sort((a,b)=>b[1].t-a[1].t);const lbl=m=>`${MN[+m.slice(5)-1]}/${m.slice(2,4)}`;
+ $('#cuMx').innerHTML=`<thead><tr><th>Área / contrato</th>${A.ms.map(m=>`<th>${lbl(m)}</th>`).join('')}<th>Total</th></tr></thead><tbody>`+areas.map(([a,v])=>`<tr class="ar"><td>${esc(a)}</td>${A.ms.map(m=>`<td>${moeda(v.m[m])}</td>`).join('')}<td>${moeda(v.t)}</td></tr>`+Object.entries(v.c).sort((x,y)=>y[1].t-x[1].t).map(([ct,c])=>`<tr><td>${esc(ct)} · ${esc(c.emp)}</td>${A.ms.map(m=>`<td class="${c.m[m]?'':'z'}">${moeda(c.m[m])}</td>`).join('')}<td>${moeda(c.t)}</td></tr>`).join('')).join('')+`<tr class="tt"><td>Total</td>${va.map(v=>`<td>${moeda(v)}</td>`).join('')}<td>${moeda(A.total)}</td></tr></tbody>`;
+ const nomes=[...new Set([...Object.keys(A.ar),...(Bx?Object.keys(Bx.ar):[])])].sort((x,y)=>((A.ar[y]?.t||0)-(A.ar[x]?.t||0)));
+ const tabMes=(ms,va,vb)=>{const ta=va.reduce((x,y)=>x+y,0),tb=vb?vb.reduce((x,y)=>x+y,0):0;return `<table class="mx ct2"><thead><tr><th>Mês</th><th class="ya">${CU.a}</th>${vb?`<th class="yb">${CU.b}</th><th>Var.</th>`:''}</tr></thead><tbody>${ms.map((m,i)=>{const p=vb?pct(va[i],vb[i]):null;return `<tr><td>${MNL[+m.slice(5)-1]}</td><td>${moeda(va[i])}</td>${vb?`<td>${moeda(vb[i])}</td><td class="${p>0?'up':p<0?'dn':''}">${pctTxt(p)}</td>`:''}</tr>`}).join('')}<tr class="tt"><td>Total</td><td>${moeda(ta)}</td>${vb?`<td>${moeda(tb)}</td><td>${pctTxt(pct(ta,tb))}</td>`:''}</tr></tbody></table>`};
+ $('#cuCat').innerHTML=nomes.map((a,i)=>{const ra=A.ar[a]||{t:0,m:{},c:{}},rb=Bx?(Bx.ar[a]||{t:0,m:{},c:{}}):null;const cts=[...new Set([...Object.keys(ra.c),...(rb?Object.keys(rb.c):[])])].sort((x,y)=>(ra.c[y]?.t||0)-(ra.c[x]?.t||0));
+  const va=A.ms.map(m=>ra.m[m]||0),vb=rb?Bx.ms.map(m=>rb.m[m]||0):null;
+  return `<div class="box"><h3>${esc(a.charAt(0)+a.slice(1).toLowerCase())} · ${moeda(ra.t)}${rb?` <span class="mut" style="font-weight:500">(${CU.b}: ${moeda(rb.t)} · ${pctTxt(pct(ra.t,rb.t))})</span>`:''}</h3>
+   <div class="mut" style="font-size:13.5px;margin:-4px 0 6px">${legH()}</div><div class="cat"><div class="fig"><svg id="cuC${i}"></svg></div><div class="scroll">${tabMes(A.ms,va,vb)}</div></div>
+   <div class="scroll" style="margin-top:14px"><table class="mx"><thead><tr><th>Contrato · empresa</th>${A.ms.map(m=>`<th>${MN[+m.slice(5)-1]}/${m.slice(2,4)}</th>`).join('')}<th class="ya">Total ${CU.a}</th>${rb?`<th class="yb">Total ${CU.b}</th><th>Var.</th>`:''}</tr></thead><tbody>${cts.map(ct=>{const c=ra.c[ct]||{t:0,m:{}};const z=rb?.c[ct]?.t||0;const p=rb?pct(c.t,z):null;return `<tr><td>${esc(ct)} · ${esc((ra.c[ct]||rb.c[ct]).emp)}</td>${A.ms.map(m=>`<td class="${c.m[m]?'':'z'}">${moeda(c.m[m])}</td>`).join('')}<td>${moeda(c.t)}</td>${rb?`<td>${moeda(z)}</td><td class="${p>0?'up':p<0?'dn':''}">${pctTxt(p)}</td>`:''}</tr>`}).join('')}</tbody></table></div></div>`}).join('')||'<p class="mut">Sem medições no período.</p>';
+ optUI(nomes);
+ nomes.forEach((a,i)=>{const ra=A.ar[a]||{m:{}},rb=Bx?(Bx.ar[a]||{m:{}}):null;pairSvg($('#cuC'+i),A.ms,A.ms.map(m=>ra.m[m]||0),rb?Bx.ms.map(m=>rb.m[m]||0):null)});
+}
+let LIB=null;const loadJs=src=>new Promise((ok,err)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=err;document.head.appendChild(s)});
+async function pdfLib(){if(!LIB)LIB=(async()=>{await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+ const b=await (await fetch('logo.jpg')).blob();const logo=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});return {jsPDF:window.jspdf.jsPDF,logo}})();return LIB}
+function rodape(doc){const n=doc.internal.getNumberOfPages(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120);doc.text(`${SN()} · SEMED Manaus · gerado em ${HOJE.toLocaleDateString('pt-BR')}`,10,H-6);doc.text(`${i}/${n}`,W-10,H-6,{align:'right'})}}
+async function salvarPdf(doc,nome,msg){try{const u=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg.textContent='PDF gerado.'}catch(e){msg.textContent='Não foi possível gerar o PDF.'}}
+function cabec(doc,lib,titulo,sub){const W=doc.internal.pageSize.getWidth();const lh=12,lw=lh*1400/232;doc.addImage(lib.logo,'JPEG',10,6,lw,lh);
+ doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0,70,60);doc.text(SN().toUpperCase(),W-10,10.5,{align:'right'});
+ doc.setFontSize(10);doc.setTextColor(16,32,28);doc.text(titulo,W-10,15.5,{align:'right'});if(sub){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,107,102);doc.text(sub,W-10,19.5,{align:'right'})}
+ doc.setDrawColor(0,70,60);doc.setLineWidth(.5);doc.line(10,21,W-10,21);return 27}
+const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+function pairPdf(doc,x,y,w,h,ms,A,Bv,cor){const CA=cor==='b'?COR_B:COR_A,CAT=cor==='b'?COR_BT:COR_A;const showV=PDFO.oVal!==false;const n=ms.length||1,gw=w/n,two=!!Bv,bw=Math.max(1,(gw-(two?3:2))/(two?2:1)),hor=bw>=14,top=showV&&!hor?17:5,hh=h-top,mx=Math.max(1,...A,...(Bv||[]));
+ doc.setDrawColor(200);doc.setLineWidth(.2);doc.line(x,y+h,x+w,y+h);
+ const lab=(cx,ty,v,c)=>{if(!v||!showV)return;doc.setFont('helvetica','normal');doc.setFontSize(hor?6.8:6.2);doc.setTextColor(...c);if(hor)doc.text(brl(v),cx,ty-1.2,{align:'center'});else doc.text(brl(v),cx+1,ty-1.2,{angle:90})};
+ ms.forEach((m,i)=>{const x0=x+i*gw+(two?1.5:1);if(two){const hb=hh*Bv[i]/mx;doc.setFillColor(...rgb(COR_B));doc.rect(x0,y+h-hb,bw,hb,'F');lab(x0+bw/2,y+h-hb,Bv[i],rgb(COR_BT))}
+  const xa=two?x0+bw:x0,ha=hh*A[i]/mx;doc.setFillColor(...rgb(CA));doc.rect(xa,y+h-ha,bw,ha,'F');lab(xa+bw/2,y+h-ha,A[i],rgb(CAT));
+  doc.setFontSize(7.5);doc.setTextColor(90);doc.text(MN[+m.slice(5)-1],x+i*gw+gw/2,y+h+4,{align:'center'})});
+ if(two){doc.setFontSize(7.5);doc.setFillColor(...rgb(COR_A));doc.rect(x,y-6,3,3,'F');doc.setTextColor(60);doc.text(CU.a,x+4,y-3.6);doc.setFillColor(...rgb(COR_B));doc.rect(x+16,y-6,3,3,'F');doc.text(CU.b,x+20,y-3.6)}}
+const TB={theme:'grid',styles:{fontSize:7,cellPadding:1,halign:'right',lineColor:[210,218,215],lineWidth:.1,overflow:'linebreak'},headStyles:{fillColor:[0,70,60],textColor:255,halign:'center'},margin:{left:10,right:10,top:26,bottom:12},didParseCell:d=>{if(d.section!=='head')return;const s=String(d.cell.raw??'');if(s.includes(CU.a))d.cell.styles.fillColor=rgb(COR_A);else if(CU.b&&s.includes(CU.b))d.cell.styles.fillColor=rgb(COR_BT)}};
+const bold=c=>({content:c,styles:{fontStyle:'bold',fillColor:[236,242,240]}});
+async function pdfCusto(){const m=$('#cuMsg');m.textContent='Gerando PDF…';try{const lib=await pdfLib();const A=agrega(CU.a),Bx=CU.b?agrega(CU.b):null;
+ const doc=new lib.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+ const va=A.ms.map(k=>A.tot[k]),vb=Bx?Bx.ms.map(k=>Bx.tot[k]):null;const lbl=k=>`${MN[+k.slice(5)-1]}/${k.slice(2,4)}`;
+ const O={cmp:PDFO.oCmp!==false,a:PDFO.oA!==false,b:PDFO.oB!==false&&!!Bx,cat:PDFO.oCat!==false,ct:PDFO.oCt!==false};const off=new Set(PDFO.areasOff||[]);
+ if(!O.cmp&&!O.a&&!O.b&&!O.cat){m.textContent='Marque ao menos uma página em "O que vai no PDF".';return}
+ let pg=0;const nova=()=>{if(pg++)doc.addPage()};
+ if(O.cmp){nova();
+ let y=cabec(doc,lib,Bx?`CUSTO DA ENGENHARIA – COMPARATIVO ${CU.a} × ${CU.b}`:`CUSTO DA ENGENHARIA – ${CU.a}`,Bx?`${perTxt(CU.a)} comparado com ${perTxt(CU.b)}`:perTxt(CU.a));
+ doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(16,32,28);
+ doc.text(`Total ${CU.a}: ${moeda(A.total)}${Bx?`   ·   Total ${CU.b}: ${moeda(Bx.total)}   ·   Variação: ${pctTxt(pct(A.total,Bx.total))}`:''}`,10,y+2);
+ pairPdf(doc,10,y+14,165,H-y-34,A.ms,va,vb);
+ doc.autoTable({...TB,startY:y+8,margin:{...TB.margin,left:182},head:[['Mês',CU.a,...(Bx?[CU.b,'Var.']:[])]],
+  body:[...A.ms.map((k,i)=>[MNL[+k.slice(5)-1],moeda(va[i]),...(Bx?[moeda(vb[i]),pctTxt(pct(va[i],vb[i]))]:[])]),[bold('Total'),bold(moeda(A.total)),...(Bx?[bold(moeda(Bx.total)),bold(pctTxt(pct(A.total,Bx.total)))]:[])]],columnStyles:{0:{halign:'left'}}});}
+ // páginas por período
+ const periodo=(G,ano)=>{nova();let y=cabec(doc,lib,`CUSTO DA ENGENHARIA – ${perTxt(ano).toUpperCase()}`,`Total ${moeda(G.total)} · por área de serviço, empresa e contrato`);
+  const vv=G.ms.map(k=>G.tot[k]);const eB=ano===CU.b&&ano!==CU.a;pairPdf(doc,10,y+2,W-20,34,G.ms,vv,null,eB?'b':'a');
+  const ar=Object.entries(G.ar).filter(([a])=>!off.has(a)).sort((a,b)=>b[1].t-a[1].t);const body=[];
+  ar.forEach(([a,v])=>{body.push([bold(a),...G.ms.map(k=>bold(moeda(v.m[k]))),bold(moeda(v.t))]);if(O.ct)Object.entries(v.c).sort((x,z)=>z[1].t-x[1].t).forEach(([ct,c])=>body.push([`${ct} · ${c.emp}`,...G.ms.map(k=>moeda(c.m[k])),moeda(c.t)]))});
+  body.push([bold('TOTAL'),...vv.map(v=>bold(moeda(v))),bold(moeda(G.total))]);
+  doc.autoTable({...TB,startY:y+42,head:[['Área / contrato',...G.ms.map(lbl),'Total']],body,styles:{...TB.styles,fontSize:G.ms.length>9?5.4:6.3,cellPadding:.8},columnStyles:{0:{halign:'left',cellWidth:48}},headStyles:{...TB.headStyles,fontSize:6.2,fillColor:rgb(eB?COR_BT:'#00463c')}})};
+ if(O.a)periodo(A,CU.a);if(O.b)periodo(Bx,CU.b);
+ if(O.cat){const nomes=[...new Set([...Object.keys(A.ar),...(Bx?Object.keys(Bx.ar):[])])].filter(a=>!off.has(a)).sort((x,z)=>((A.ar[z]?.t||0)-(A.ar[x]?.t||0)));
+  nomes.forEach(a=>{const ra=A.ar[a]||{t:0,m:{},c:{}},rb=Bx?(Bx.ar[a]||{t:0,m:{},c:{}}):null;const cts=[...new Set([...Object.keys(ra.c),...(rb?Object.keys(rb.c):[])])].sort((x,z)=>(ra.c[z]?.t||0)-(ra.c[x]?.t||0));
+   const va=A.ms.map(k=>ra.m[k]||0),vb=rb?Bx.ms.map(k=>rb.m[k]||0):null;
+   nova();let y=cabec(doc,lib,`CUSTO DA ENGENHARIA – ${a}`,Bx?`${perTxt(CU.a)} comparado com ${perTxt(CU.b)}`:perTxt(CU.a));
+   doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(0,70,60);doc.text(`${a}   ·   ${CU.a}: ${moeda(ra.t)}${rb?`   ·   ${CU.b}: ${moeda(rb.t)}   ·   Variação: ${pctTxt(pct(ra.t,rb.t))}`:''}`,10,y+2);
+   pairPdf(doc,10,y+14,172,82,A.ms,va,vb);
+   doc.autoTable({...TB,startY:y+7,margin:{...TB.margin,left:190},head:[['Mês',CU.a,...(rb?[CU.b,'Var.']:[])]],
+    body:[...A.ms.map((k,i)=>[MNL[+k.slice(5)-1],moeda(va[i]),...(rb?[moeda(vb[i]),pctTxt(pct(va[i],vb[i]))]:[])]),[bold('Total'),bold(moeda(ra.t)),...(rb?[bold(moeda(rb.t)),bold(pctTxt(pct(ra.t,rb.t)))]:[])]],styles:{...TB.styles,fontSize:6.8},columnStyles:{0:{halign:'left'}}});
+   if(O.ct&&cts.length){const yt=Math.max(y+108,doc.lastAutoTable.finalY+6);
+    doc.autoTable({...TB,startY:yt,head:[['Contrato · empresa',...A.ms.map(lbl),`Total ${CU.a}`,...(rb?[`Total ${CU.b}`,'Var.']:[])]],
+     body:cts.map(ct=>{const c=ra.c[ct]||{t:0,m:{}};const z=rb?.c[ct]?.t||0;return [`${ct} · ${(ra.c[ct]||rb.c[ct]).emp}`,...A.ms.map(k=>moeda(c.m[k])),moeda(c.t),...(rb?[moeda(z),pctTxt(pct(c.t,z))]:[])]}),
+     styles:{...TB.styles,fontSize:A.ms.length>9?5.2:6.2,cellPadding:.8},columnStyles:{0:{halign:'left',cellWidth:42}},headStyles:{...TB.headStyles,fontSize:6}})}})}
+ rodape(doc);await salvarPdf(doc,`Custo_Engenharia_${CU.a}${Bx?'_x_'+CU.b:''}_${MN[CU.m0-1]}-${MN[CU.m1-1]}.pdf`,m)}catch(e){console.error(e);m.textContent='Não foi possível gerar o PDF.'}}
+async function pdfRel(){const m=$('#iaMsg');m.textContent='Gerando PDF…';try{const lib=await pdfLib();const doc=new lib.jsPDF({unit:'mm',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+ const tx=$('#iaOut').textContent.split('\n');const tit=$('#iaFmt').selectedOptions[0]?.textContent||'Relatório';let y=cabec(doc,lib,tit.toUpperCase(),$('#iaEsc').selectedOptions[0]?.textContent||'');y+=2;
+ tx.forEach((ln,i)=>{if(i===0)return;const head=ln&&ln===ln.toUpperCase()&&/[A-Z]/.test(ln)&&ln.length<90;doc.setFont('helvetica',head?'bold':'normal');doc.setFontSize(head?10.5:10);doc.setTextColor(20);
+  const ls=ln?doc.splitTextToSize(ln,W-30):[''];ls.forEach(l=>{if(y>H-18){doc.addPage();y=15}doc.text(l,15,y);y+=head?5.6:4.9})});
+ rodape(doc);const nm={exec:'Relatorio_Executivo',despacho:'Minuta_Cobranca',reuniao:'Pauta_Reuniao'}[$('#iaFmt').value]||'Relatorio';await salvarPdf(doc,`${nm}_${hojeISO()}.pdf`,m)}catch(e){console.error(e);m.textContent='Não foi possível gerar o PDF.'}}
+
+function prazos(){
+ const L=S.prazo;const v=L.filter(p=>p.pdias<0).length,s7=L.filter(p=>p.pdias>=0&&p.pdias<=7).length;
+ $('#nTit').textContent=L.length?`${L.length} processos com prazo; ${v} vencidos e ${s7} vencem em 7 dias`:'Prazos e demandas externas';
+ $('#pzL').innerHTML=L.length?L.slice(0,14).map(p=>`<div class="r"><span><b>${esc(p.tipo)}</b> · ${esc((p.obj||p.ct).slice(0,60))}</span><span class="num tag ${p.pdias<0?'bad':p.pdias<=5?'warn':'ok'}">${p.pdias<0?`vencido há ${-p.pdias}d`:p.pdias===0?'vence hoje':`${p.pdias} dias`}</span><small>${p.ext?esc(p.orgao||'externa')+' · ':''}prazo ${p.pzD.toLocaleDateString('pt-BR')} · ${esc(p.dep)} · ${esc(p.resp)}${p.siged?' · '+esc(p.siged):''}</small></div>`).join('')+(L.length>14?`<p class="mut">e mais ${L.length-14}.</p>`:''):'<p class="mut">Nenhum processo com prazo ainda. Ao incluir ou editar um processo, informe o prazo para responder.</p>';
+ const m={};S.ext.forEach(p=>{const o=p.orgao||'Não informado';m[o]=(m[o]||0)+1});const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);
+ $('#extL').innerHTML=e.length?e.map(([o,n])=>`<div class="lbar" style="grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.5em"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o)}</span><div class="t"><i style="width:${n/e[0][1]*100}%;background:var(--am)"></i></div><span class="v num">${n}</span></div>`).join(''):'<p class="mut">Nenhuma demanda externa registrada.</p>';
+}
+const F={fSig:'siged',fTp:'tipo',fCt:'ct',fEmp:'emp',fObj:'obj',fRs:'resp',fDp:'dep',fSt2:'sit',fVl:'val',fAb:'ab',fPz:'prazo',fOrg:'orgao',fLk:'link',fOb:'obs'};
+let edK=null,delArm=false,ant0=null;
+const hojeISO=()=>`${HOJE.getFullYear()}-${String(HOJE.getMonth()+1).padStart(2,'0')}-${String(HOJE.getDate()).padStart(2,'0')}`;
+function limpar(){edK=null;delArm=false;if($('#fHist'))$('#fHist').innerHTML='';$('#frm').reset();$('#fAb').value=hojeISO();$('#frmTit').textContent='Incluir processo';$('#bDel').style.display='none';$('#bDel').textContent='Excluir';extUI()}
+function extUI(){const on=$('#fEx').checked;$('#orgL').style.display=on?'':'none';$('#extBox').className='w'+(on?' ext-on':'')}
+function editar(k){const p=P.find(x=>x._k===k);if(!p)return;edK=k;delArm=false;
+ for(const[id,f] of Object.entries(F)){let v=p[f]??'';if(f==='val')v=v?String(v).replace('.',','):'';if((f==='resp'&&v==='Sem resp.')||(f==='dep'&&v==='Sem registro'))v='';$('#'+id).value=v}
+ $('#fEx').checked=!!p.ext;extUI();$('#frmTit').textContent=`Editar ${p.siged||'processo'}`;$('#bDel').style.display=(p.origem==='novo'||USR?.nivel==='admin')?'':'none';$('#bDel').textContent='Excluir';
+ $('#fMsg').textContent=p.origem==='novo'?`Processo incluído pela equipe${p.por?' ('+p.por+')':''}.`:'Processo da base original.';hist(p.id);
+ document.getElementById('novo').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#fPz').focus({preventScroll:true}),400)}
+async function salvar(ev){ev.preventDefault();const m=$('#fMsg');
+ const o={};for(const[id,f] of Object.entries(F))o[f]=$('#'+id).value.trim();
+ o.val=+String(o.val).replace(/\./g,'').replace(',','.')||0;if(!FIN)delete o.val;o.ext=$('#fEx').checked;if(!o.ext)o.orgao='';o.resp=o.resp.toUpperCase();
+ if(!o.siged&&!o.obj){m.textContent='Informe ao menos o nº SIGED ou o objeto.';return}
+ if(o.link&&!/^https:\/\//.test(o.link)){m.textContent='O link precisa começar com https://';return}
+ const novo=!edK;if(novo&&o.siged&&PA.some(p=>p.siged===o.siged)){m.textContent='Esse nº SIGED já existe: use Editar na lista de processos.';return}
+ if(novo)o.setor=SETOR;
+ $('#bSalvar').disabled=true;m.textContent='Salvando…';
+ try{const r=await api('salvar',{proc:o,id:edK?edK.slice(1):null});if(r.erro){m.textContent=r.erro;return}
+  limpar();await recarregar();m.textContent=novo?'Processo incluído.':'Alterações salvas.'}
+ catch(e){m.textContent='Não foi possível salvar: sem conexão com a base.'}
+ finally{$('#bSalvar').disabled=false}}
+async function excluir(){if(!edK)return;if(!delArm){delArm=true;$('#bDel').textContent='Confirmar exclusão';return}
+ try{const r=await api('excluir',{id:edK.slice(1)});if(r.erro){$('#fMsg').textContent=r.erro;return}limpar();await recarregar();$('#fMsg').textContent='Processo excluído.'}catch(e){$('#fMsg').textContent='Não foi possível excluir.'}}
+async function hist(id){const h=$('#fHist');h.innerHTML='';try{const r=await api('historico',{id});if(edK!=='b'+id||!r.log?.length)return;
+ h.innerHTML='<b>Histórico de alterações</b>'+r.log.map(x=>`<div>${esc(x.quando.replace('T',' '))} · ${esc(x.usuario)} ${esc(x.acao)}${x.detalhe?': '+esc(x.detalhe):''}</div>`).join('')}catch(e){}}
+function form(){limpar();$('#frm').addEventListener('submit',salvar);$('#bLimpar').onclick=()=>{limpar();$('#fMsg').textContent=''};$('#bDel').onclick=excluir;$('#fEx').onchange=extUI;
+ $('#fCt').addEventListener('change',()=>{const c=C[$('#fCt').value.trim()];if(c&&!$('#fEmp').value)$('#fEmp').value=c.emp});
+ $('#tb').addEventListener('click',e=>{const b=e.target.closest('.ed');if(b)editar(b.dataset.k)})}
+/* ---------- conexão com a API (Google Apps Script) ---------- */
+const API=window.API_URL||'';let TOK=null;try{TOK=localStorage.getItem('gp_tok')}catch(e){}
+async function api(acao,dados={}){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao,token:TOK,...dados})});
+ const j=await r.json();if(j.sessao===false){sair(true);throw new Error('sessão')}return j}
+function sair(exp){if(TOK&&!exp)api('sair').catch(()=>{});TOK=null;try{localStorage.removeItem('gp_tok')}catch(e){}
+ $('#login').hidden=false;$('#lgMsg').textContent=exp?'Sua sessão expirou. Entre novamente.':'';$('#lgS').value='';$('#lgE').focus()}
+const NIV={visualizador:'Visualizador',contribuidor:'Contribuidor',gestor:'Gestor',admin:'Administrador'};
+function ubar(){const u=USR;$('#ubar').innerHTML=`<span><b>${esc(u.nome)}</b> <span class="nv">${NIV[u.nivel]||u.nivel}</span></span><button type="button" id="ubS">Minha senha</button>${u.nivel==='admin'?'<button type="button" id="ubU">Usuários</button>':''}<button type="button" id="ubX">Sair</button>`;
+ $('#ubS').onclick=()=>abrirSenha(false);$('#ubX').onclick=()=>sair(false);if($('#ubU'))$('#ubU').onclick=abrirUsuarios}
+let primeira=true;
+async function recarregar(){const b=await api('dados');if(b.erro)throw new Error(b.erro);B=b;USR=b.usuario;FIN=!!b.fin;PERM=b.setores;if(!PERM.includes(SETOR))SETOR=PERM[0];
+ document.body.classList.toggle('nofin',!FIN);document.body.classList.toggle('ro',USR.n<2);$('#bIA').style.display=b.ia?'':'none';build();if(primeira){filtros();form();primeira=false;
+ $('#rod').textContent+=(b.sync?` Local e situação consultados no SIGED em ${b.sync.em.split('T')[0].split('-').reverse().join('/')} às ${b.sync.em.split('T')[1]}.`:'')+(b.gerado?` Base inicial gerada em ${b.gerado.split('-').reverse().join('/')}; `:' ')+`idades calculadas até ${HOJE.toLocaleDateString('pt-BR')}.`}
+ render();ubar()}
+async function iniciar(){if(!API){$('#login').hidden=false;$('#lgMsg').textContent='Endereço da API não configurado (config.js).';$('#lgB').disabled=true;return}
+ if(!TOK){$('#login').hidden=false;$('#lgE').focus();return}
+ try{$('#login').hidden=true;await recarregar();if(USR.trocar)abrirSenha(true)}catch(e){if(e.message!=='sessão'){$('#login').hidden=false;$('#lgMsg').textContent='Não foi possível carregar a base: '+e.message}}}
+$('#lgF').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('#lgMsg');m.textContent='Entrando…';$('#lgB').disabled=true;
+ try{const r=await api('login',{email:$('#lgE').value.trim(),senha:$('#lgS').value});if(r.erro){m.textContent=r.erro;return}
+  TOK=r.token;try{localStorage.setItem('gp_tok',TOK)}catch(e){}m.textContent='Carregando a base…';await recarregar();$('#login').hidden=true;m.textContent='';$('#lgS').value='';if(USR.trocar)abrirSenha(true)}
+ catch(e){m.textContent='Não foi possível conectar à base. Verifique a internet e tente de novo.'}finally{$('#lgB').disabled=false}});
+function abrirSenha(obrig){$('#sF').reset();$('#sMsg').textContent='';$('#sAviso').textContent=obrig?'Primeiro acesso: troque a senha provisória por uma só sua.':'';$('#sX').style.display=obrig?'none':'';$('#dlS').showModal()}
+$('#dlS').addEventListener('cancel',e=>{if(USR?.trocar)e.preventDefault()});
+$('#sX').onclick=()=>$('#dlS').close();
+$('#sF').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('#sMsg');if($('#sN').value!==$('#sN2').value){m.textContent='As senhas novas não conferem.';return}
+ $('#sB').disabled=true;m.textContent='Salvando…';try{const r=await api('trocarSenha',{atual:$('#sA').value,nova:$('#sN').value});if(r.erro){m.textContent=r.erro;return}USR.trocar=false;m.textContent='Senha alterada.';setTimeout(()=>$('#dlS').close(),900)}catch(e){m.textContent='Sem conexão.'}finally{$('#sB').disabled=false}});
+const chkSet=(sel)=>Object.entries(SETORES).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${sel.includes(k)?'checked':''}>${v.n.replace('Gerência de ','G. ')}</label>`).join('');
+let USUS=[];
+async function abrirUsuarios(){$('#uMsg').textContent='Carregando…';$('#uNs').innerHTML=chkSet(['gp']);$('#dlU').showModal();
+ try{const r=await api('usuarios');if(r.erro){$('#uMsg').textContent=r.erro;return}USUS=r.usuarios;$('#uMsg').textContent='';tabU()}catch(e){$('#uMsg').textContent='Sem conexão.'}}
+function tabU(){$('#uTb').innerHTML=USUS.map((u,i)=>`<tr data-i="${i}"><td><b>${esc(u.nome)}</b><div class="mut" style="font-size:12.5px">${esc(u.email)}</div></td>
+ <td><select data-f="nivel">${Object.entries(NIV).map(([k,v])=>`<option value="${k}" ${u.nivel===k?'selected':''}>${v}</option>`).join('')}</select></td>
+ <td><div class="chk" data-f="setores">${chkSet(u.setores)}</div></td><td><input type="checkbox" data-f="ativo" ${u.ativo?'checked':''} aria-label="Ativo"></td>
+ <td style="white-space:nowrap"><button class="btn sec" data-a="salvar" type="button" style="min-height:34px;padding:3px 10px;font-size:13px">Salvar</button> <button class="btn sec" data-a="redef" type="button" style="min-height:34px;padding:3px 10px;font-size:13px">Nova senha</button></td></tr>`).join('')}
+async function gravarU(d,msgOk){const m=$('#uMsg');m.textContent='Salvando…';try{const r=await api('salvarUsuario',{usuario:d});if(r.erro){m.textContent=r.erro;return false}
+ m.innerHTML=msgOk+(r.senhaTemp?`<br>Senha provisória de <b>${esc(d.email)}</b>: <span class="senhaT">${esc(r.senhaTemp)}</span><br><span class="mut">Envie à pessoa por um canal seguro; ela troca no primeiro acesso. Esta senha não aparece de novo.</span>`:'');
+ const q=await api('usuarios');if(q.usuarios){USUS=q.usuarios;tabU()}return true}catch(e){m.textContent='Sem conexão.';return false}}
+$('#uTb').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const tr=b.closest('tr'),u=USUS[+tr.dataset.i];
+ const d={email:u.email,nome:u.nome,nivel:tr.querySelector('[data-f=nivel]').value,setores:[...tr.querySelectorAll('[data-f=setores] input:checked')].map(x=>x.value),ativo:tr.querySelector('[data-f=ativo]').checked,redefinir:b.dataset.a==='redef'};
+ if(!d.setores.length){$('#uMsg').textContent='Marque ao menos um setor.';return}gravarU(d,b.dataset.a==='redef'?'Senha redefinida.':'Usuário atualizado.')});
+$('#uNF').addEventListener('submit',async ev=>{ev.preventDefault();const d={nome:$('#uNn').value.trim(),email:$('#uNe').value.trim().toLowerCase(),nivel:$('#uNv').value,setores:[...$('#uNs').querySelectorAll('input:checked')].map(x=>x.value),ativo:true};
+ if(!d.setores.length){$('#uMsg').textContent='Marque ao menos um setor.';return}if(await gravarU(d,'Usuário criado.'))$('#uNF').reset()});
+$('#uX').onclick=()=>$('#dlU').close();
+iniciar();
+}
+</script>
+</body>
+</html>

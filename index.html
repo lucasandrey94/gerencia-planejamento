@@ -75,6 +75,9 @@ dialog.dl h2{font:700 20px "Inter Tight",sans-serif;margin:0 0 12px;color:var(--
 .chk label{display:flex!important;gap:4px;align-items:center;font-weight:500;color:var(--ink);font-size:13.5px}
 .uf .chk input{min-height:0;padding:0}
 .senhaT{font:600 18px ui-monospace,monospace;background:var(--card);padding:8px 12px;border-radius:8px;display:inline-block;margin:6px 0}
+.gpp{margin:0 0 10px;padding-left:20px;display:grid;gap:10px;font-size:14.5px}
+.bkm{display:inline-block;background:#0a7a66;color:#fff!important;text-decoration:none;font-weight:600;border-radius:8px;padding:5px 12px;cursor:grab}
+.gbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.gbar i{display:block;height:100%;width:0;background:var(--g2);transition:width .2s}
 #fHist{margin-top:10px;font-size:13px;color:var(--mut)}
 #fHist div{padding:3px 0;border-top:1px dashed var(--line)}
 </style>
@@ -90,6 +93,16 @@ dialog.dl h2{font:700 20px "Inter Tight",sans-serif;margin:0 0 12px;color:var(--
 <dialog class="dl" id="dlS"><form class="in" id="sF" method="dialog"><h2>Trocar senha</h2><p class="mut" id="sAviso" style="margin:0 0 10px;font-size:14px"></p>
  <div class="uf" style="grid-template-columns:1fr"><label>Senha atual<input id="sA" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo 8 caracteres)<input id="sN" type="password" autocomplete="new-password" minlength="8" required></label><label>Repita a nova senha<input id="sN2" type="password" autocomplete="new-password" minlength="8" required></label></div>
  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit" id="sB">Salvar nova senha</button><button class="btn sec" type="button" id="sX">Fechar</button><span id="sMsg" class="mut" role="status" style="font-size:14px"></span></div></form></dialog>
+<dialog class="dl" id="dlG"><div class="in"><h2>Atualizar pelo SIGED</h2>
+ <p class="mut" style="margin:0 0 12px;font-size:14px">A consulta usa o seu próprio login do SIGED e não altera nada lá: só lê onde cada processo está e a situação, e grava as mudanças no painel.</p>
+ <ol class="gpp">
+  <li><b>Só na primeira vez:</b> arraste este botão para a barra de favoritos do Chrome (Ctrl+Shift+B mostra a barra): <a class="bkm" id="gBkm" href="#">Atualizar painel</a></li>
+  <li>Clique em <button class="btn" type="button" id="gAbrir" style="min-height:36px;padding:4px 12px;font-size:14px">Abrir o SIGED</button> e entre com o seu login, se pedir.</li>
+  <li>Na aba do SIGED, clique no favorito <b>Atualizar painel</b>. Deixe as duas abas abertas até terminar.</li>
+ </ol>
+ <label style="font-size:14px;display:flex;gap:6px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="gArq"> Incluir processos arquivados (mais demorado)</label>
+ <div class="gbar"><i id="gBar"></i></div><div id="gMsg" role="status" style="font-size:14px;min-height:1.4em;margin-top:8px"></div>
+ <div style="margin-top:12px"><button class="btn sec" type="button" id="gX">Fechar</button></div></div></dialog>
 <dialog class="dl" id="dlU"><div class="in"><h2>Usuários e acessos</h2>
  <p class="mut" style="margin:0 0 6px;font-size:14px">Visualizador só consulta. Contribuidor inclui e edita processos. Gestor também vê valores e a aba Custo Eng. Administrador gerencia usuários. Em Abas, desmarque o que a pessoa não deve ver. O usuário de login é a parte do e-mail antes do @.</p>
  <div style="overflow-x:auto"><table class="ut"><thead><tr><th>Nome / e-mail</th><th>Nível</th><th>Setores</th><th>Ativo</th><th></th></tr></thead><tbody id="uTb"></tbody></table></div>
@@ -706,8 +719,8 @@ $('#bCopIA').onclick=async()=>{try{await navigator.clipboard.writeText($('#iaOut
 
 function mudou(){const s=B.sync;if(!s){document.getElementById('mudou').style.display='none';return}
  const M=s.mud;const tram=M.filter(m=>m.ch.some(c=>c[0]==='dep'&&c[1])),novoLocal=M.filter(m=>m.ch.some(c=>c[0]==='dep'&&!c[1])),arq=M.filter(m=>m.ch.some(c=>c[0]==='sit'&&c[2]==='ARQUIVADO')),sob=M.filter(m=>m.ch.some(c=>c[0]==='sit'&&c[2]==='SOBRESTADO')),and=M.filter(m=>m.ch.some(c=>c[0]==='sit'&&c[2]==='EM ANDAMENTO'));
- const [d,h]=s.em.split('T');$('#uTit').textContent=`${s.n} processos consultados no SIGED; ${M.length} estavam diferentes da planilha`;
- $('#uSub').textContent=`Consulta de ${d.split('-').reverse().join('/')} às ${h}. A partir de agora, local e situação vêm do SIGED.`;
+ const [d,h]=s.em.split('T');$('#uTit').textContent=`${s.n} processos consultados no SIGED; ${M.length} mudaram de local ou situação`;
+ $('#uSub').textContent=`Consulta de ${d.split('-').reverse().join('/')} às ${h}${s.por?', feita por '+s.por:''}. Para atualizar, use o botão Atualizar SIGED no topo.`;
  const it=[['Mudaram de setor',tram.length,'var(--g2)'],['Local preenchido (estava vazio)',novoLocal.length,'var(--g2)'],['Foram sobrestados',sob.length,'var(--am)'],['Voltaram a andar',and.length,'var(--g2)'],['Foram arquivados',arq.length,'var(--mut)']];const mx=Math.max(...it.map(x=>x[1]),1);
  $('#uBar').innerHTML=it.map(([n,v,c])=>`<div class="lbar" style="grid-template-columns:minmax(0,13em) minmax(0,1fr) 2.6em"><span>${n}</span><div class="t"><i style="width:${v/mx*100}%;background:${c}"></i></div><span class="v num">${v}</span></div>`).join('')+`<p class="mut" style="font-size:13.5px;margin:10px 0 0">${P.filter(p=>p.sg?.linkCorrigido).length} links foram completados ou corrigidos.</p>`;
  $('#uList').innerHTML=M.map(m=>{const c=Object.fromEntries(m.ch.map(x=>[x[0],x]));return `<div class="r"><span><b>${esc(m.tipo)}</b> · ${esc(m.ct)} · ${esc(m.siged)}</span><span class="tag ${c.sit?.[2]==='SOBRESTADO'?'warn':c.sit?.[2]==='ARQUIVADO'?'':'ok'}">${esc(c.sit?c.sit[2].toLowerCase():'tramitou')}</span><small>${c.dep?`${esc(c.dep[1]||'sem local')} → ${esc(c.dep[2])}`:esc(P.find(p=>p.id===m.id)?.dep||'')}${c.sit?` · antes: ${esc((c.sit[1]||'—').toLowerCase())}`:''}</small></div>`}).join('');
@@ -873,8 +886,8 @@ function sair(exp){if(TOK&&!exp)api('sair').catch(()=>{});TOK=null;try{localStor
 const ABAS={panorama:'Panorama',mudou:'SIGED',novo:'Incluir e prazos',custo:'Custo Eng.',contratos:'Contratos',gargalos:'Gargalos',medicoes:'Medições',renovacoes:'Renovações',equipe:'Equipe',conferencia:'Conferência',processos:'Processos',relatorio:'Relatório'};
 function aplicarAbas(){const ok=USR.abas&&USR.abas.length?new Set(USR.abas):null;Object.keys(ABAS).forEach(id=>{const on=!ok||ok.has(id);document.getElementById(id)?.classList.toggle('oculto',!on);document.querySelector(`.nav a[href="#${id}"]`)?.classList.toggle('oculto',!on)})}
 const NIV={visualizador:'Visualizador',contribuidor:'Contribuidor',gestor:'Gestor',admin:'Administrador'};
-function ubar(){const u=USR;$('#ubar').innerHTML=`<span><b>${esc(u.nome)}</b> <span class="nv">${NIV[u.nivel]||u.nivel}</span></span><button type="button" id="ubS">Minha senha</button>${u.nivel==='admin'?'<button type="button" id="ubU">Usuários</button>':''}<button type="button" id="ubX">Sair</button>`;
- $('#ubS').onclick=()=>abrirSenha(false);$('#ubX').onclick=()=>sair(false);if($('#ubU'))$('#ubU').onclick=abrirUsuarios}
+function ubar(){const u=USR;$('#ubar').innerHTML=`<span><b>${esc(u.nome)}</b> <span class="nv">${NIV[u.nivel]||u.nivel}</span></span><button type="button" id="ubS">Minha senha</button>${u.n>=2?'<button type="button" id="ubG">Atualizar SIGED</button>':''}${u.nivel==='admin'?'<button type="button" id="ubU">Usuários</button>':''}<button type="button" id="ubX">Sair</button>`;
+ $('#ubS').onclick=()=>abrirSenha(false);$('#ubX').onclick=()=>sair(false);if($('#ubU'))$('#ubU').onclick=abrirUsuarios;if($('#ubG'))$('#ubG').onclick=abrirSiged}
 let primeira=true;
 const hTopo=()=>document.documentElement.style.setProperty('--hT',document.querySelector('.topo').offsetHeight+'px');new ResizeObserver(hTopo).observe(document.querySelector('.topo'));
 async function recarregar(){const b=await api('dados');if(b.erro)throw new Error(b.erro);B=b;USR=b.usuario;FIN=!!b.fin;PERM=b.setores;if(!PERM.includes(SETOR))SETOR=PERM[0];
@@ -912,6 +925,26 @@ $('#uTb').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'
 $('#uNF').addEventListener('submit',async ev=>{ev.preventDefault();const d={nome:$('#uNn').value.trim(),email:$('#uNe').value.trim().toLowerCase(),nivel:$('#uNv').value,setores:[...$('#uNs').querySelectorAll('input:checked')].map(x=>x.value),abas:lerAbas($('#uNa')),ativo:true};
  if(!d.setores.length){$('#uMsg').textContent='Marque ao menos um setor.';return}if(await gravarU(d,'Usuário criado.'))$('#uNF').reset()});
 $('#uX').onclick=()=>$('#dlU').close();
+/* ---------- atualização pelo SIGED ---------- */
+const SIG_ORIGEM='https://protocolo.manaus.am.gov.br';let sigWin=null,sigRes=[],sigTot=0,sigRodando=false;
+$('#gBkm').href="javascript:(()=>{const s=document.createElement('script');s.src='"+new URL('siged.js',location.href).href+"?v='+Date.now();document.body.appendChild(s)})()";
+$('#gBkm').addEventListener('click',e=>{e.preventDefault();$('#gMsg').textContent='Não clique aqui: arraste o botão para a barra de favoritos.'});
+function abrirSiged(){if(!sigRodando){$('#gMsg').textContent='';$('#gBar').style.width='0'}$('#dlG').showModal()}
+$('#gX').onclick=()=>$('#dlG').close();
+$('#gAbrir').onclick=()=>{sigWin=window.open(SIG_ORIGEM+'/proton/index.asp','siged');$('#gMsg').textContent='Na aba do SIGED, entre com seu login e clique no favorito Atualizar painel.'};
+function sigLista(){return PA.filter(p=>$('#gArq').checked||p.sit!=='ARQUIVADO').filter(p=>p.siged||p.link).map(p=>({id:String(p.id),siged:p.siged,link:p.link}))}
+window.addEventListener('message',async e=>{if(e.origin!==SIG_ORIGEM||!e.data||!e.data.gp)return;if(!sigWin||e.source!==sigWin){if(e.data.tipo==='oi')e.source.postMessage({gp:1,tipo:'negado',msg:'Abra o SIGED pelo botão "Abrir o SIGED" do painel.'},SIG_ORIGEM);return}
+ const d=e.data,m=$('#gMsg');
+ if(d.tipo==='oi'){if(sigRodando)return;if(!USR||USR.n<2){sigWin.postMessage({gp:1,tipo:'negado',msg:'Seu nível de acesso não permite atualizar.'},SIG_ORIGEM);return}
+  const it=sigLista();sigRes=[];sigTot=it.length;sigRodando=true;if(!$('#dlG').open)$('#dlG').showModal();m.textContent=`Consultando ${sigTot} processos no SIGED…`;sigWin.postMessage({gp:1,tipo:'lista',itens:it},SIG_ORIGEM)}
+ else if(d.tipo==='item'&&sigRodando){sigRes.push(d.r);$('#gBar').style.width=(sigRes.length/sigTot*100)+'%';m.textContent=`Consultados ${sigRes.length} de ${sigTot}…`}
+ else if(d.tipo==='erro'){sigRodando=false;m.textContent=d.msg+(sigRes.length?` ${sigRes.length} já consultados serão gravados.`:'');if(sigRes.length)await sigGravar()}
+ else if(d.tipo==='fim'&&sigRodando){sigRodando=false;await sigGravar()}});
+async function sigGravar(){const m=$('#gMsg');m.textContent='Gravando no painel…';
+ try{const r=await api('siged',{itens:sigRes});if(r.erro){m.textContent=r.erro;return}
+  await recarregar();m.innerHTML=`<b>Pronto.</b> ${r.n} processos consultados; ${r.mud} mudaram de local ou situação${r.links?`; ${r.links} links completados`:''}${r.erros?`; ${r.erros} não encontrados`:''}. O resumo está na aba SIGED.`}
+ catch(x){m.textContent='Não foi possível gravar: '+x.message}}
+
 iniciar();
 }
 </script>

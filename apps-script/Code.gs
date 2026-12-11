@@ -41,6 +41,7 @@ function doPost(e) {
       case 'historico': return out_(historico_(u, req.id));
       case 'usuarios': return out_(exige_(u, 4) || usuarios_());
       case 'salvarUsuario': return out_(exige_(u, 4) || salvarUsuario_(u, req.usuario || {}));
+      case 'siged': return out_(exige_(u, 2) || siged_(u, req.itens || []));
       case 'ia': return out_(ia_(u, req.prompt));
       case 'sair': CacheService.getScriptCache().remove('tk_' + req.token); return out_({ ok: true });
       default: return out_({ erro: 'Ação desconhecida.' });
@@ -220,6 +221,52 @@ function historico_(u, id) {
 }
 function log_(u, acao, id, det) {
   try { aba_('Log').appendRow([agora_(), u.nome || u.email, acao, id, det]); } catch (x) { }
+}
+
+/* ---------- atualização pelo SIGED (enviada pelo painel, lida com o login de quem atualizou) ---------- */
+function siged_(u, itens) {
+  if (!Array.isArray(itens) || !itens.length) return { erro: 'Nenhum resultado recebido do SIGED.' };
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const sh = aba_('Processos'), rg = sh.getDataRange(), v = rg.getValues(), h = v[0];
+    const col = n => h.indexOf(n);
+    const C = { id: col('id'), setor: col('setor'), tipo: col('tipo'), ct: col('contrato'), siged: col('siged'), link: col('link'), dep: col('departamento'), sit: col('situacao'), ab: col('abertura'), gest: col('gestao'), d: col('siged_data'), mot: col('siged_motivo'), area: col('siged_area'), lc: col('siged_link_corrigido'), ap: col('atualizado_por'), ae: col('atualizado_em') };
+    const linha = {}; v.forEach((r, i) => { if (i) linha[String(r[C.id])] = i; });
+    const quando = agora_(), mud = [], logs = []; let n = 0, links = 0, erros = 0;
+    const s_ = x => String(iso_(x) === undefined ? '' : iso_(x));
+    itens.forEach(it => {
+      const i = linha[String(it.id)]; if (i === undefined) return;
+      const r = v[i];
+      if (u.n < 4 && u.setores.indexOf(r[C.setor] || 'gp') < 0) return;
+      if (it.erro) { erros++; return; }
+      n++;
+      const ch = [];
+      if (it.dep && s_(r[C.dep]) !== it.dep) { ch.push(['dep', s_(r[C.dep]), it.dep]); r[C.dep] = it.dep; }
+      if (it.sit && s_(r[C.sit]) !== it.sit) { ch.push(['sit', s_(r[C.sit]), it.sit]); r[C.sit] = it.sit; }
+      if (it.ab) r[C.ab] = it.ab;
+      if (it.gest && C.gest >= 0) r[C.gest] = it.gest;
+      if (C.d >= 0) r[C.d] = it.d || '';
+      if (C.mot >= 0) r[C.mot] = it.mot || '';
+      if (C.area >= 0) r[C.area] = it.area || 'processo';
+      if (it.cod) { const novo = 'https://protocolo.manaus.am.gov.br/proton/protocolo/impressao.asp?cod_protocolo=' + it.cod + '&area=' + (it.area || 'processo'); if (s_(r[C.link]) !== novo) { r[C.link] = novo; if (C.lc >= 0) r[C.lc] = 'SIM'; links++; } }
+      if (ch.length) {
+        r[C.ap] = u.nome + ' (SIGED)'; r[C.ae] = quando;
+        mud.push({ id: String(r[C.id]), siged: s_(r[C.siged]), tipo: s_(r[C.tipo]), ct: s_(r[C.ct]), ch });
+        logs.push([quando, u.nome, 'atualizou pelo SIGED', String(r[C.id]), ch.map(c => (c[0] === 'dep' ? 'local' : 'situação') + ': ' + (c[1] || '—') + ' → ' + c[2]).join(' | ')]);
+      }
+    });
+    const out = v.map(r => r.map(x => x instanceof Date ? iso_(x) : x));
+    rg.setNumberFormat('@'); if (col('valor') >= 0) sh.getRange(1, col('valor') + 1, v.length, 1).setNumberFormat('#,##0.00');
+    rg.setValues(out);
+    const lg = aba_('Log');
+    logs.push([quando, u.nome, 'atualização geral pelo SIGED', '', n + ' consultados, ' + mud.length + ' mudaram, ' + links + ' links, ' + erros + ' não encontrados']);
+    lg.getRange(lg.getLastRow() + 1, 1, logs.length, 5).setNumberFormat('@').setValues(logs);
+    const cfg = aba_('Config'), cv = cfg.getDataRange().getValues();
+    const k = cv.findIndex(r => r[0] === 'sync_json');
+    const sync = JSON.stringify({ em: quando, n, mud, por: u.nome });
+    if (k >= 0) cfg.getRange(k + 1, 2).setNumberFormat('@').setValue(sync); else cfg.appendRow(['sync_json', sync]);
+    return { ok: true, n, mud: mud.length, links, erros };
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- IA (opcional: só funciona se a chave estiver na aba Config) ---------- */

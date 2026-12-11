@@ -50,6 +50,10 @@ function doPost(e) {
   }
 }
 
+function garanteColuna_(sh, nome) {
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  if (h.indexOf(nome) < 0) { if (sh.getMaxColumns() <= h.length) sh.insertColumnAfter(h.length); sh.getRange(1, h.length + 1).setValue(nome); }
+}
 function exige_(u, n) { return u.n >= n ? null : { erro: 'Seu nível de acesso não permite esta ação.' }; }
 
 /* ---------- usuários e sessão ---------- */
@@ -61,13 +65,16 @@ function linhasUsuarios_() {
 function publico_(o) {
   const nivel = String(o.nivel || 'visualizador').toLowerCase();
   const set = String(o.setores || 'gp').split(',').map(s => s.trim()).filter(Boolean);
-  return { email: String(o.email).toLowerCase(), nome: o.nome || o.email, nivel, n: NIVEIS[nivel] || 1, setores: set, trocar: o.trocar_senha === 'SIM' };
+  const abas = String(o.abas || '').split(',').map(s => s.trim()).filter(Boolean);
+  return { email: String(o.email).toLowerCase(), nome: o.nome || o.email, nivel, n: NIVEIS[nivel] || 1, setores: set, abas, trocar: o.trocar_senha === 'SIM' };
 }
 function login_(req) {
   const email = String(req.email || '').trim().toLowerCase(), senha = String(req.senha || '');
   const c = CacheService.getScriptCache(), kt = 'tent_' + email, t = +(c.get(kt) || 0);
   if (t >= 6) return { erro: 'Muitas tentativas. Aguarde 10 minutos.' };
-  const o = linhasUsuarios_().find(x => String(x.email).toLowerCase() === email);
+  const us = linhasUsuarios_();
+  let o = us.find(x => String(x.email).toLowerCase() === email);
+  if (!o && email.indexOf('@') < 0) { const m = us.filter(x => String(x.email).toLowerCase().split('@')[0] === email); if (m.length === 1) o = m[0]; }
   if (!o || o.ativo !== 'SIM' || hash_(o.salt, senha) !== o.senha_hash) {
     c.put(kt, String(t + 1), 600);
     return { erro: 'E-mail ou senha incorretos.' };
@@ -110,12 +117,13 @@ function salvarUsuario_(u, d) {
   if (!NIVEIS[d.nivel]) return { erro: 'Nível inválido.' };
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    const sh = aba_('Usuarios'), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const sh = aba_('Usuarios'); garanteColuna_(sh, 'abas');
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     const o = linhasUsuarios_().find(x => String(x.email).toLowerCase() === email);
     let senhaTemp = '';
     const row = o ? o._row : sh.getLastRow() + 1;
     const cur = o || { email, salt: '', senha_hash: '', trocar_senha: 'SIM' };
-    const novo = { email, nome: d.nome || cur.nome || email, nivel: d.nivel, setores: (d.setores || ['gp']).join(','), ativo: d.ativo === false ? '' : 'SIM', salt: cur.salt, senha_hash: cur.senha_hash, trocar_senha: cur.trocar_senha };
+    const novo = { email, nome: d.nome || cur.nome || email, nivel: d.nivel, setores: (d.setores || ['gp']).join(','), abas: (d.abas || []).join(','), ativo: d.ativo === false ? '' : 'SIM', salt: cur.salt, senha_hash: cur.senha_hash, trocar_senha: cur.trocar_senha };
     if (!o || d.redefinir) {
       senhaTemp = 'GP-' + Utilities.getUuid().slice(0, 6).toUpperCase();
       novo.salt = Utilities.getUuid().replace(/-/g, '').slice(0, 16);

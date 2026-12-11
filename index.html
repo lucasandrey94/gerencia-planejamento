@@ -44,7 +44,11 @@ body.nofin .fin{display:none!important}
 #lgMsg{min-height:1.4em;font-size:14px;margin-top:10px;color:#b4402f}
 .ubar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:#33514a}
 .ubar b{font:600 14px Inter,sans-serif;color:#00463c}
-.ubar button{font:600 13.5px Inter,sans-serif;color:#0a7a66;background:none;border:1px solid #b9d6cd;border-radius:7px;padding:6px 10px;min-height:36px;cursor:pointer}
+.ubar button{font:600 13px Inter,sans-serif;color:#0a7a66;background:none;border:1px solid #b9d6cd;border-radius:7px;padding:4px 9px;min-height:32px;cursor:pointer}
+.ubar b{font-size:13.5px}
+.oculto{display:none!important}
+.abs summary{cursor:pointer;font-size:13px;color:var(--g2);font-weight:600}
+.abs .chk{display:grid;grid-template-columns:repeat(2,minmax(0,auto));gap:2px 12px;margin-top:6px}
 .ubar .nv{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;background:#e6f5c8;color:#00463c;border-radius:5px;padding:2px 7px}
 body.ro .ed,body.ro #frm{display:none}
 body.ro #novo .roMsg{display:block}
@@ -69,8 +73,8 @@ dialog.dl h2{font:700 20px "Inter Tight",sans-serif;margin:0 0 12px;color:var(--
 
 <div id="login"><form class="lg" id="lgF" autocomplete="on">
  <img src="logo.jpg" alt="Prefeitura de Manaus · SEMED">
- <h1>Painel de processos</h1><p>Entre com o seu e-mail e a senha que recebeu do administrador.</p>
- <label>E-mail<input id="lgE" type="email" autocomplete="username" required></label>
+ <h1>Painel de processos</h1><p>Entre com o seu usuário (a parte antes do @) ou o e-mail completo, e a senha.</p>
+ <label>E-mail ou usuário<input id="lgE" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="nome.sobrenome ou e-mail completo" required></label>
  <label>Senha<input id="lgS" type="password" autocomplete="current-password" required></label>
  <button class="btn" type="submit" id="lgB">Entrar</button>
  <div id="lgMsg" role="status"></div>
@@ -79,11 +83,11 @@ dialog.dl h2{font:700 20px "Inter Tight",sans-serif;margin:0 0 12px;color:var(--
  <div class="uf" style="grid-template-columns:1fr"><label>Senha atual<input id="sA" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo 8 caracteres)<input id="sN" type="password" autocomplete="new-password" minlength="8" required></label><label>Repita a nova senha<input id="sN2" type="password" autocomplete="new-password" minlength="8" required></label></div>
  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit" id="sB">Salvar nova senha</button><button class="btn sec" type="button" id="sX">Fechar</button><span id="sMsg" class="mut" role="status" style="font-size:14px"></span></div></form></dialog>
 <dialog class="dl" id="dlU"><div class="in"><h2>Usuários e acessos</h2>
- <p class="mut" style="margin:0 0 6px;font-size:14px">Visualizador só consulta. Contribuidor inclui e edita processos. Gestor também vê valores e a aba Custo Eng. Administrador gerencia usuários.</p>
- <div style="overflow-x:auto"><table class="ut"><thead><tr><th>Nome / e-mail</th><th>Nível</th><th>Setores</th><th>Ativo</th><th></th></tr></thead><tbody id="uTb"></tbody></table></div>
+ <p class="mut" style="margin:0 0 6px;font-size:14px">Visualizador só consulta. Contribuidor inclui e edita processos. Gestor também vê valores e a aba Custo Eng. Administrador gerencia usuários. Em Abas, desmarque o que a pessoa não deve ver. O usuário de login é a parte do e-mail antes do @.</p>
+ <div style="overflow-x:auto"><table class="ut"><thead><tr><th>Nome / e-mail</th><th>Nível</th><th>Setores</th><th>Abas</th><th>Ativo</th><th></th></tr></thead><tbody id="uTb"></tbody></table></div>
  <h3 style="margin:18px 0 0;font-size:15px">Novo usuário</h3>
  <form class="uf" id="uNF"><label>Nome<input id="uNn" required></label><label>E-mail<input id="uNe" type="email" required></label><label>Nível<select id="uNv"><option value="visualizador">Visualizador</option><option value="contribuidor" selected>Contribuidor</option><option value="gestor">Gestor</option><option value="admin">Administrador</option></select></label>
- <div><span style="font-size:13px;font-weight:600;color:var(--mut)">Setores</span><div class="chk" id="uNs"></div></div><div style="align-self:end"><button class="btn" type="submit">Criar usuário</button></div></form>
+ <div><span style="font-size:13px;font-weight:600;color:var(--mut)">Setores</span><div class="chk" id="uNs"></div></div><div id="uNa"></div><div style="align-self:end"><button class="btn" type="submit">Criar usuário</button></div></form>
  <div id="uMsg" role="status" style="font-size:14px;min-height:1.4em"></div>
  <div style="margin-top:10px"><button class="btn sec" type="button" id="uX">Fechar</button></div></div></dialog>
 <style>
@@ -116,9 +120,12 @@ dialog.dl h2{font:700 20px "Inter Tight",sans-serif;margin:0 0 12px;color:var(--
 @media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <style>
-.topo{background:#fff;border-bottom:1px solid #e3e8e6;padding:8px max(5vw,16px)}
+.topo{background:#fff;border-bottom:1px solid #e3e8e6;padding:4px max(5vw,16px);position:sticky;top:0;z-index:8}
 .topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.topo img{height:clamp(40px,6vw,64px);width:auto;max-width:100%;display:block}
+.topo img{height:clamp(28px,3.2vw,38px);width:auto;max-width:60vw;display:block}
+.topo .wrap{min-height:0}
+:root{--hT:48px}
+#panorama,section.band{scroll-margin-top:calc(var(--hT) + 56px)}
 .topo b{font:700 clamp(15px,1.6vw,19px) "Inter Tight",sans-serif;color:#00463c}
 </style>
 <div class="topo"><div class="wrap"><img src="logo.jpg" alt="Prefeitura de Manaus · SEMED · Subsecretaria Municipal de Infraestrutura e Logística"><div class="ubar" id="ubar"></div></div></div>
@@ -156,7 +163,7 @@ dialog.dl h2{font:700 20px "Inter Tight",sans-serif;margin:0 0 12px;color:var(--
 </header>
 
 <style>
-.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav{position:sticky;top:var(--hT);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
 .nav a{flex:none;padding:13px 12px;font-size:14.5px;font-weight:500;color:var(--ink);text-decoration:none;border-bottom:3px solid transparent}
 .nav a:hover{border-color:var(--g2)}
@@ -251,6 +258,12 @@ section{border-bottom:1px solid var(--line)}
 .krow span{font-size:13.5px;color:var(--mut)}
 .krow .ka{box-shadow:inset 4px 0 0 #0a7a66}.krow .ka b{color:#0a7a66}
 .krow .kb{box-shadow:inset 4px 0 0 #b8c4c0}.krow .kb b{color:#6b7874}
+.scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.box,.cat>*,.hgrid>*{min-width:0}
+.mx:not(.ct2){font-size:12.5px}
+.mx:not(.ct2) th,.mx:not(.ct2) td{padding:6px 6px}
+.mx:not(.ct2) th:first-child,.mx:not(.ct2) td:first-child{position:sticky;left:0;background:var(--bg);z-index:1;min-width:13em;max-width:17em}
+.mx tr.ar td:first-child{background:var(--card)}
 .mx th.ya{color:#0a7a66}.mx th.yb{color:#6b7874}
 .mx{border-collapse:collapse;font-size:13px;width:100%}
 .mx th,.mx td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -849,14 +862,17 @@ async function api(acao,dados={}){const r=await fetch(API,{method:'POST',headers
  const j=await r.json();if(j.sessao===false){sair(true);throw new Error('sessão')}return j}
 function sair(exp){if(TOK&&!exp)api('sair').catch(()=>{});TOK=null;try{localStorage.removeItem('gp_tok')}catch(e){}
  $('#login').hidden=false;$('#lgMsg').textContent=exp?'Sua sessão expirou. Entre novamente.':'';$('#lgS').value='';$('#lgE').focus()}
+const ABAS={panorama:'Panorama',mudou:'SIGED',novo:'Incluir e prazos',custo:'Custo Eng.',contratos:'Contratos',gargalos:'Gargalos',medicoes:'Medições',renovacoes:'Renovações',equipe:'Equipe',conferencia:'Conferência',processos:'Processos',relatorio:'Relatório'};
+function aplicarAbas(){const ok=USR.abas&&USR.abas.length?new Set(USR.abas):null;Object.keys(ABAS).forEach(id=>{const on=!ok||ok.has(id);document.getElementById(id)?.classList.toggle('oculto',!on);document.querySelector(`.nav a[href="#${id}"]`)?.classList.toggle('oculto',!on)})}
 const NIV={visualizador:'Visualizador',contribuidor:'Contribuidor',gestor:'Gestor',admin:'Administrador'};
 function ubar(){const u=USR;$('#ubar').innerHTML=`<span><b>${esc(u.nome)}</b> <span class="nv">${NIV[u.nivel]||u.nivel}</span></span><button type="button" id="ubS">Minha senha</button>${u.nivel==='admin'?'<button type="button" id="ubU">Usuários</button>':''}<button type="button" id="ubX">Sair</button>`;
  $('#ubS').onclick=()=>abrirSenha(false);$('#ubX').onclick=()=>sair(false);if($('#ubU'))$('#ubU').onclick=abrirUsuarios}
 let primeira=true;
+const hTopo=()=>document.documentElement.style.setProperty('--hT',document.querySelector('.topo').offsetHeight+'px');new ResizeObserver(hTopo).observe(document.querySelector('.topo'));
 async function recarregar(){const b=await api('dados');if(b.erro)throw new Error(b.erro);B=b;USR=b.usuario;FIN=!!b.fin;PERM=b.setores;if(!PERM.includes(SETOR))SETOR=PERM[0];
  document.body.classList.toggle('nofin',!FIN);document.body.classList.toggle('ro',USR.n<2);$('#bIA').style.display=b.ia?'':'none';build();if(primeira){filtros();form();primeira=false;
  $('#rod').textContent+=(b.sync?` Local e situação consultados no SIGED em ${b.sync.em.split('T')[0].split('-').reverse().join('/')} às ${b.sync.em.split('T')[1]}.`:'')+(b.gerado?` Base inicial gerada em ${b.gerado.split('-').reverse().join('/')}; `:' ')+`idades calculadas até ${HOJE.toLocaleDateString('pt-BR')}.`}
- render();ubar()}
+ render();ubar();aplicarAbas()}
 async function iniciar(){if(!API){$('#login').hidden=false;$('#lgMsg').textContent='Endereço da API não configurado (config.js).';$('#lgB').disabled=true;return}
  if(!TOK){$('#login').hidden=false;$('#lgE').focus();return}
  try{$('#login').hidden=true;await recarregar();if(USR.trocar)abrirSenha(true)}catch(e){if(e.message!=='sessão'){$('#login').hidden=false;$('#lgMsg').textContent='Não foi possível carregar a base: '+e.message}}}
@@ -869,21 +885,23 @@ $('#dlS').addEventListener('cancel',e=>{if(USR?.trocar)e.preventDefault()});
 $('#sX').onclick=()=>$('#dlS').close();
 $('#sF').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('#sMsg');if($('#sN').value!==$('#sN2').value){m.textContent='As senhas novas não conferem.';return}
  $('#sB').disabled=true;m.textContent='Salvando…';try{const r=await api('trocarSenha',{atual:$('#sA').value,nova:$('#sN').value});if(r.erro){m.textContent=r.erro;return}USR.trocar=false;m.textContent='Senha alterada.';setTimeout(()=>$('#dlS').close(),900)}catch(e){m.textContent='Sem conexão.'}finally{$('#sB').disabled=false}});
+const chkAbas=(sel)=>`<details class="abs"><summary>${sel.length?sel.length+' aba(s)':'Todas as abas'}</summary><div class="chk" data-f="abas">${Object.entries(ABAS).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${!sel.length||sel.includes(k)?'checked':''}>${v}</label>`).join('')}</div></details>`;
+const lerAbas=el=>{const a=[...el.querySelectorAll('[data-f=abas] input')];const c=a.filter(x=>x.checked).map(x=>x.value);return c.length===a.length?[]:c};
 const chkSet=(sel)=>Object.entries(SETORES).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${sel.includes(k)?'checked':''}>${v.n.replace('Gerência de ','G. ')}</label>`).join('');
 let USUS=[];
-async function abrirUsuarios(){$('#uMsg').textContent='Carregando…';$('#uNs').innerHTML=chkSet(['gp']);$('#dlU').showModal();
+async function abrirUsuarios(){$('#uMsg').textContent='Carregando…';$('#uNs').innerHTML=chkSet(['gp']);$('#uNa').innerHTML=chkAbas([]);$('#dlU').showModal();
  try{const r=await api('usuarios');if(r.erro){$('#uMsg').textContent=r.erro;return}USUS=r.usuarios;$('#uMsg').textContent='';tabU()}catch(e){$('#uMsg').textContent='Sem conexão.'}}
-function tabU(){$('#uTb').innerHTML=USUS.map((u,i)=>`<tr data-i="${i}"><td><b>${esc(u.nome)}</b><div class="mut" style="font-size:12.5px">${esc(u.email)}</div></td>
+function tabU(){$('#uTb').innerHTML=USUS.map((u,i)=>`<tr data-i="${i}"><td><b>${esc(u.nome)}</b><div class="mut" style="font-size:12.5px">${esc(u.email)}</div><div class="mut" style="font-size:12px">usuário: ${esc(u.email.split('@')[0])}</div></td>
  <td><select data-f="nivel">${Object.entries(NIV).map(([k,v])=>`<option value="${k}" ${u.nivel===k?'selected':''}>${v}</option>`).join('')}</select></td>
- <td><div class="chk" data-f="setores">${chkSet(u.setores)}</div></td><td><input type="checkbox" data-f="ativo" ${u.ativo?'checked':''} aria-label="Ativo"></td>
+ <td><div class="chk" data-f="setores">${chkSet(u.setores)}</div></td><td>${chkAbas(u.abas||[])}</td><td><input type="checkbox" data-f="ativo" ${u.ativo?'checked':''} aria-label="Ativo"></td>
  <td style="white-space:nowrap"><button class="btn sec" data-a="salvar" type="button" style="min-height:34px;padding:3px 10px;font-size:13px">Salvar</button> <button class="btn sec" data-a="redef" type="button" style="min-height:34px;padding:3px 10px;font-size:13px">Nova senha</button></td></tr>`).join('')}
 async function gravarU(d,msgOk){const m=$('#uMsg');m.textContent='Salvando…';try{const r=await api('salvarUsuario',{usuario:d});if(r.erro){m.textContent=r.erro;return false}
  m.innerHTML=msgOk+(r.senhaTemp?`<br>Senha provisória de <b>${esc(d.email)}</b>: <span class="senhaT">${esc(r.senhaTemp)}</span><br><span class="mut">Envie à pessoa por um canal seguro; ela troca no primeiro acesso. Esta senha não aparece de novo.</span>`:'');
  const q=await api('usuarios');if(q.usuarios){USUS=q.usuarios;tabU()}return true}catch(e){m.textContent='Sem conexão.';return false}}
 $('#uTb').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const tr=b.closest('tr'),u=USUS[+tr.dataset.i];
- const d={email:u.email,nome:u.nome,nivel:tr.querySelector('[data-f=nivel]').value,setores:[...tr.querySelectorAll('[data-f=setores] input:checked')].map(x=>x.value),ativo:tr.querySelector('[data-f=ativo]').checked,redefinir:b.dataset.a==='redef'};
+ const d={email:u.email,nome:u.nome,nivel:tr.querySelector('[data-f=nivel]').value,setores:[...tr.querySelectorAll('[data-f=setores] input:checked')].map(x=>x.value),ativo:tr.querySelector('[data-f=ativo]').checked,abas:lerAbas(tr),redefinir:b.dataset.a==='redef'};
  if(!d.setores.length){$('#uMsg').textContent='Marque ao menos um setor.';return}gravarU(d,b.dataset.a==='redef'?'Senha redefinida.':'Usuário atualizado.')});
-$('#uNF').addEventListener('submit',async ev=>{ev.preventDefault();const d={nome:$('#uNn').value.trim(),email:$('#uNe').value.trim().toLowerCase(),nivel:$('#uNv').value,setores:[...$('#uNs').querySelectorAll('input:checked')].map(x=>x.value),ativo:true};
+$('#uNF').addEventListener('submit',async ev=>{ev.preventDefault();const d={nome:$('#uNn').value.trim(),email:$('#uNe').value.trim().toLowerCase(),nivel:$('#uNv').value,setores:[...$('#uNs').querySelectorAll('input:checked')].map(x=>x.value),abas:lerAbas($('#uNa')),ativo:true};
  if(!d.setores.length){$('#uMsg').textContent='Marque ao menos um setor.';return}if(await gravarU(d,'Usuário criado.'))$('#uNF').reset()});
 $('#uX').onclick=()=>$('#dlU').close();
 iniciar();

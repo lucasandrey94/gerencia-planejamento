@@ -253,6 +253,7 @@ section{border-bottom:1px solid var(--line)}
    <label>Onde está agora<input id="fDp" list="dlDep" placeholder="DET - SEMED"></label>
    <label>Situação<select id="fSt2"><option>EM ANDAMENTO</option><option>SOBRESTADO</option><option>ARQUIVADO</option></select></label>
    <label class="fin">Valor (R$)<input id="fVl" inputmode="decimal" placeholder="0,00"></label>
+   <label>Mês da medição<input id="fPer" type="month"></label>
    <label>Data de abertura<input id="fAb" type="date"></label>
    <label>Prazo para responder<input id="fPz" type="date"></label>
    <div class="w" id="extBox"><label class="ck"><input type="checkbox" id="fEx"> Demanda externa (veio de outro órgão)</label>
@@ -848,7 +849,7 @@ function prazos(){
  const m={};S.ext.forEach(p=>{const o=p.orgao||'Não informado';m[o]=(m[o]||0)+1});const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);
  $('#extL').innerHTML=e.length?e.map(([o,n])=>`<div class="lbar" style="grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.5em"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o)}</span><div class="t"><i style="width:${n/e[0][1]*100}%;background:var(--am)"></i></div><span class="v num">${n}</span></div>`).join(''):'<p class="mut">Nenhuma demanda externa registrada.</p>';
 }
-const F={fSig:'siged',fTp:'tipo',fCt:'ct',fEmp:'emp',fObj:'obj',fRs:'resp',fDp:'dep',fSt2:'sit',fVl:'val',fAb:'ab',fPz:'prazo',fOrg:'orgao',fLk:'link',fOb:'obs'};
+const F={fPer:'per',fSig:'siged',fTp:'tipo',fCt:'ct',fEmp:'emp',fObj:'obj',fRs:'resp',fDp:'dep',fSt2:'sit',fVl:'val',fAb:'ab',fPz:'prazo',fOrg:'orgao',fLk:'link',fOb:'obs'};
 let edK=null,delArm=false,ant0=null;
 const hojeISO=()=>`${HOJE.getFullYear()}-${String(HOJE.getMonth()+1).padStart(2,'0')}-${String(HOJE.getDate()).padStart(2,'0')}`;
 function limpar(){edK=null;delArm=false;if($('#fHist'))$('#fHist').innerHTML='';$('#frm').reset();$('#fAb').value=hojeISO();$('#frmTit').textContent='Incluir processo';$('#bDel').style.display='none';$('#bDel').textContent='Excluir';extUI()}
@@ -861,6 +862,9 @@ function editar(k){const p=P.find(x=>x._k===k);if(!p)return;edK=k;delArm=false;
 async function salvar(ev){ev.preventDefault();const m=$('#fMsg');
  const o={};for(const[id,f] of Object.entries(F))o[f]=$('#'+id).value.trim();
  o.val=+String(o.val).replace(/\./g,'').replace(',','.')||0;if(!FIN)delete o.val;o.ext=$('#fEx').checked;if(!o.ext)o.orgao='';o.resp=o.resp.toUpperCase();
+ if(/^\d{21}$/.test(o.siged))o.siged=`${o.siged.slice(0,4)}.${o.siged.slice(4,9)}.${o.siged.slice(9,14)}.${o.siged[14]}.${o.siged.slice(15)}`;
+ if(!o.per){const d=/(\d{2})\/(\d{2})\/(\d{4})/.exec(o.obj);if(d&&/^Medi/.test(o.tipo))o.per=`${d[3]}-${d[2]}`}
+ if(/^Medi/.test(o.tipo)&&!o.per){m.textContent='Informe o mês da medição (é ele que entra no Custo Eng.).';$('#fPer').focus();return}
  if(!o.siged&&!o.obj){m.textContent='Informe ao menos o nº SIGED ou o objeto.';return}
  if(o.link&&!/^https:\/\//.test(o.link)){m.textContent='O link precisa começar com https://';return}
  const novo=!edK;if(novo&&o.siged&&PA.some(p=>p.siged===o.siged)){m.textContent='Esse nº SIGED já existe: use Editar na lista de processos.';return}
@@ -925,6 +929,7 @@ $('#uTb').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'
 $('#uNF').addEventListener('submit',async ev=>{ev.preventDefault();const d={nome:$('#uNn').value.trim(),email:$('#uNe').value.trim().toLowerCase(),nivel:$('#uNv').value,setores:[...$('#uNs').querySelectorAll('input:checked')].map(x=>x.value),abas:lerAbas($('#uNa')),ativo:true};
  if(!d.setores.length){$('#uMsg').textContent='Marque ao menos um setor.';return}if(await gravarU(d,'Usuário criado.'))$('#uNF').reset()});
 $('#uX').onclick=()=>$('#dlU').close();
+$('#fObj').addEventListener('input',()=>{if($('#fPer').value||!/^Medi/.test($('#fTp').value))return;const d=/(\d{2})\/(\d{2})\/(\d{4})/.exec($('#fObj').value);if(d)$('#fPer').value=`${d[3]}-${d[2]}`});
 /* ---------- atualização pelo SIGED ---------- */
 const SIG_ORIGEM='https://protocolo.manaus.am.gov.br';let sigWin=null,sigRes=[],sigTot=0,sigRodando=false;
 $('#gBkm').href="javascript:(()=>{const s=document.createElement('script');s.src='"+new URL('siged.js',location.href).href+"?v='+Date.now();document.body.appendChild(s)})()";

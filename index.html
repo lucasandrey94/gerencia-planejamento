@@ -254,6 +254,7 @@ section{border-bottom:1px solid var(--line)}
    <label>Situação<select id="fSt2"><option>EM ANDAMENTO</option><option>SOBRESTADO</option><option>ARQUIVADO</option></select></label>
    <label class="fin">Valor (R$)<input id="fVl" inputmode="numeric" placeholder="0,00" autocomplete="off"></label>
    <label>Mês da medição<input id="fPer" type="month"></label>
+   <label class="fin" style="display:flex;gap:8px;align-items:center;font-weight:600;align-self:end;min-height:44px"><input type="checkbox" id="fFora" style="width:20px;height:20px"> Não contar no Custo Eng. (medição cancelada, duplicada…)</label>
    <label>Data de abertura<input id="fAb" type="date"></label>
    <label>Prazo para responder<input id="fPz" type="date"></label>
    <div class="w" id="extBox"><label class="ck"><input type="checkbox" id="fEx"> Demanda externa (veio de outro órgão)</label>
@@ -602,7 +603,7 @@ function filtrados(){
 function lista(){
  const f=filtrados();$('#pCont').textContent=`${nf(f.length)} processos${FIN?' · '+brl(f.reduce((s,p)=>s+p.val,0)):''}${$('#q').value.trim().length>=3?' · busca em todas as situações':''}`;
  $('#tb').innerHTML=f.slice(0,lim).map(p=>{const k=fx(p.idade);const lk=/^https:\/\//.test(p.link)?`<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.siged)}</a>`:esc(p.siged);
-  return `<tr><td data-l="Dias" class="n"><span class="num tag ${p.concl?'':k>=3?'bad':k===2?'warn':'ok'}">${nf(p.idade)}</span></td><td data-l="SIGED" class="num">${lk}</td><td data-l="Tipo">${esc(p.tipo)}${p.ext?`<div><span class="tag warn">${esc(p.orgao||'externa')}</span></div>`:''}${p.pzD&&!p.concl?`<div><span class="tag ${p.pdias<0?'bad':p.pdias<=5?'warn':''}">prazo ${p.pzD.toLocaleDateString('pt-BR')}</span></div>`:''}</td><td data-l="Contrato"><b>${esc(p.ct)}</b> ${esc(p.emp)}<div class="obj">${esc(p.obj.slice(0,90))}</div></td><td data-l="Onde está">${esc(p.dep)}</td><td data-l="Situação">${esc(p.sit)}${p.pd?` · ${esc(p.pd)}`:''}${p.parD!=null?`<div class="obj">há ${nf(p.parD)} dias${p.mot?' · '+esc(p.mot.toLowerCase()):''}</div>`:''}</td><td data-l="Resp.">${esc(p.resp)}</td><td data-l="Valor" class="n num fin">${moeda(p.val)}</td><td><button class="btn sec ed" type="button" data-k="${esc(p._k)}" style="min-height:36px;padding:4px 10px;font-size:13.5px">Editar</button></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nenhum processo com esses filtros.</td></tr>';
+  return `<tr><td data-l="Dias" class="n"><span class="num tag ${p.concl?'':k>=3?'bad':k===2?'warn':'ok'}">${nf(p.idade)}</span></td><td data-l="SIGED" class="num">${lk}</td><td data-l="Tipo">${esc(p.tipo)}${p.fora&&FIN?` <span class="tag" style="font-size:11px">fora do custo</span>`:''}${p.ext?`<div><span class="tag warn">${esc(p.orgao||'externa')}</span></div>`:''}${p.pzD&&!p.concl?`<div><span class="tag ${p.pdias<0?'bad':p.pdias<=5?'warn':''}">prazo ${p.pzD.toLocaleDateString('pt-BR')}</span></div>`:''}</td><td data-l="Contrato"><b>${esc(p.ct)}</b> ${esc(p.emp)}<div class="obj">${esc(p.obj.slice(0,90))}</div></td><td data-l="Onde está">${esc(p.dep)}</td><td data-l="Situação">${esc(p.sit)}${p.pd?` · ${esc(p.pd)}`:''}${p.parD!=null?`<div class="obj">há ${nf(p.parD)} dias${p.mot?' · '+esc(p.mot.toLowerCase()):''}</div>`:''}</td><td data-l="Resp.">${esc(p.resp)}</td><td data-l="Valor" class="n num fin">${moeda(p.val)}</td><td><button class="btn sec ed" type="button" data-k="${esc(p._k)}" style="min-height:36px;padding:4px 10px;font-size:13.5px">Editar</button></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nenhum processo com esses filtros.</td></tr>';
  $('#bMais').style.display=f.length>lim?'':'none';$('#pMsg').textContent=f.length>lim?`mostrando ${lim} de ${f.length}`:'';
 }
 function opts(){
@@ -735,7 +736,7 @@ const MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez
 const MNL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const COR_A='#0a7a66',COR_B='#b8c4c0',COR_BT='#6b7874';
 let CU=null;
-function custoBase(){return P.filter(p=>p.per&&p.val&&p.mot!=='DADOS INCORRETOS')}
+function custoBase(){return P.filter(p=>p.per&&p.val&&p.mot!=='DADOS INCORRETOS'&&!p.fora)}
 const areaDe=p=>(B.areas||{})[p.ct]||'SEM ÁREA CADASTRADA';
 function cuMeses(ano){if(!ano)return[];const r=[];for(let m=CU.m0;m<=CU.m1;m++)r.push(`${ano}-${String(m).padStart(2,'0')}`);return r}
 function agrega(ano){const ms=cuMeses(ano),set=new Set(ms);const L=custoBase().filter(p=>set.has(p.per));
@@ -857,12 +858,12 @@ function limpar(){edK=null;delArm=false;if($('#fHist'))$('#fHist').innerHTML='';
 function extUI(){const on=$('#fEx').checked;$('#orgL').style.display=on?'':'none';$('#extBox').className='w'+(on?' ext-on':'')}
 function editar(k){const p=P.find(x=>x._k===k);if(!p)return;edK=k;delArm=false;
  for(const[id,f] of Object.entries(F)){let v=p[f]??'';if(f==='val')v=v?(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';if((f==='resp'&&v==='Sem resp.')||(f==='dep'&&v==='Sem registro'))v='';$('#'+id).value=v}
- $('#fEx').checked=!!p.ext;extUI();$('#frmTit').textContent=`Editar ${p.siged||'processo'}`;$('#bDel').style.display=(p.origem==='novo'||USR?.nivel==='admin')?'':'none';$('#bDel').textContent='Excluir';
+ $('#fEx').checked=!!p.ext;$('#fFora').checked=!!p.fora;extUI();$('#frmTit').textContent=`Editar ${p.siged||'processo'}`;$('#bDel').style.display=(p.origem==='novo'||USR?.nivel==='admin')?'':'none';$('#bDel').textContent='Excluir';
  $('#fMsg').textContent=p.origem==='novo'?`Processo incluído pela equipe${p.por?' ('+p.por+')':''}.`:'Processo da base original.';hist(p.id);
  document.getElementById('novo').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#fPz').focus({preventScroll:true}),400)}
 async function salvar(ev){ev.preventDefault();const m=$('#fMsg');
  const o={};for(const[id,f] of Object.entries(F))o[f]=$('#'+id).value.trim();
- o.val=lerValor(o.val);if(!FIN)delete o.val;o.ext=$('#fEx').checked;if(!o.ext)o.orgao='';o.resp=o.resp.toUpperCase();
+ o.val=lerValor(o.val);if(!FIN)delete o.val;o.ext=$('#fEx').checked;if(FIN)o.fora=$('#fFora').checked;if(!o.ext)o.orgao='';o.resp=o.resp.toUpperCase();
  if(/^\d{21}$/.test(o.siged))o.siged=`${o.siged.slice(0,4)}.${o.siged.slice(4,9)}.${o.siged.slice(9,14)}.${o.siged[14]}.${o.siged.slice(15)}`;
  if(!o.per){const d=/(\d{2})\/(\d{2})\/(\d{4})/.exec(o.obj);if(d&&/^Medi/.test(o.tipo))o.per=`${d[3]}-${d[2]}`}
  if(/^Medi/.test(o.tipo)&&!o.per){m.textContent='Informe o mês da medição (é ele que entra no Custo Eng.).';$('#fPer').focus();return}

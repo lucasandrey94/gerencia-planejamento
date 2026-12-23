@@ -8,8 +8,8 @@
 const NIVEIS = { visualizador: 1, contribuidor: 2, gestor: 3, admin: 4 };
 const FIN_MIN = 3;            // gestor e admin veem valores e a aba Custo Eng.
 const TOKEN_HORAS = 8;
-const MAP = [['id','id'],['setor','setor'],['origem','origem'],['tipo','tipo'],['contrato','ct'],['empresa','emp'],['objeto','obj'],['siged','siged'],['link','link'],['responsavel','resp'],['valor','val'],['departamento','dep'],['situacao','sit'],['estado','est'],['abertura','ab'],['chegada','cheg'],['periodo','per'],['pagamento','pd'],['acc','acc'],['gestao','gest'],['prazo','prazo'],['externa','ext'],['orgao','orgao'],['obs','obs'],['siged_data','sg.d'],['siged_motivo','sg.mot'],['siged_area','sg.area'],['siged_link_corrigido','sg.linkCorrigido'],['plan_departamento','plan.dep'],['plan_situacao','plan.sit'],['plan_abertura','plan.ab'],['incluido_por','por'],['incluido_em','em'],['atualizado_por','atu_por'],['atualizado_em','atu_em']];
-const EDITAVEIS = ['tipo','ct','emp','obj','siged','link','resp','val','dep','sit','ab','prazo','ext','orgao','obs','per'];
+const MAP = [['id','id'],['setor','setor'],['origem','origem'],['tipo','tipo'],['contrato','ct'],['empresa','emp'],['objeto','obj'],['siged','siged'],['link','link'],['responsavel','resp'],['valor','val'],['departamento','dep'],['situacao','sit'],['estado','est'],['abertura','ab'],['chegada','cheg'],['periodo','per'],['pagamento','pd'],['acc','acc'],['gestao','gest'],['prazo','prazo'],['externa','ext'],['orgao','orgao'],['obs','obs'],['siged_data','sg.d'],['siged_motivo','sg.mot'],['siged_area','sg.area'],['siged_link_corrigido','sg.linkCorrigido'],['plan_departamento','plan.dep'],['plan_situacao','plan.sit'],['plan_abertura','plan.ab'],['incluido_por','por'],['incluido_em','em'],['atualizado_por','atu_por'],['atualizado_em','atu_em'],['fora_custo','fora']];
+const EDITAVEIS = ['fora','tipo','ct','emp','obj','siged','link','resp','val','dep','sit','ab','prazo','ext','orgao','obs','per'];
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function aba_(n) { return ss_().getSheetByName(n); }
@@ -148,7 +148,7 @@ function lerProcessos_() {
   const idx = MAP.map(([c]) => h.indexOf(c));
   return v.slice(1).filter(r => r[idx[0]] !== '').map((r, i) => {
     const o = { _row: i + 2 };
-    MAP.forEach(([c, k], j) => { if (idx[j] < 0) return; let x = iso_(r[idx[j]]); if (k === 'ext') x = x === 'SIM' || x === true; if (k === 'linkCorrigido' || k === 'sg.linkCorrigido') x = x === true || x === 'TRUE' || x === 'SIM' ? true : ''; setVal_(o, k, x); });
+    MAP.forEach(([c, k], j) => { if (idx[j] < 0) return; let x = iso_(r[idx[j]]); if (k === 'ext' || k === 'fora') x = x === 'SIM' || x === true; if (k === 'linkCorrigido' || k === 'sg.linkCorrigido') x = x === true || x === 'TRUE' || x === 'SIM' ? true : ''; setVal_(o, k, x); });
     o.id = String(o.id); return o;
   });
 }
@@ -171,7 +171,8 @@ function dados_(u) {
 function salvar_(u, d, id) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    const sh = aba_('Processos'), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const sh = aba_('Processos'); garanteColuna_(sh, 'fora_custo');
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     const ps = lerProcessos_();
     let p = id ? ps.find(x => x.id === String(id)) : null;
     if (id && !p) return { erro: 'Processo não encontrado (pode ter sido excluído).' };
@@ -186,19 +187,21 @@ function salvar_(u, d, id) {
     EDITAVEIS.forEach(k => {
       if (!(k in d)) return;
       if (k === 'val' && u.n < FIN_MIN) return;      // sem permissão de valores: mantém o que existe
-      let v = d[k]; if (k === 'ext') v = !!v; if (k === 'val') v = +v || 0; if (typeof v === 'string') v = v.trim();
+      if (k === 'fora' && u.n < FIN_MIN) return;
+      let v = d[k]; if (k === 'ext' || k === 'fora') v = !!v; if (k === 'val') v = +v || 0; if (typeof v === 'string') v = v.trim();
       p[k] = v;
     });
     p.atu_por = u.nome; p.atu_em = agora_();
     const row = MAP.map(([c, k]) => {
       let v = k.indexOf('.') > 0 ? ((p[k.split('.')[0]] || {})[k.split('.')[1]]) : p[k];
-      if (k === 'ext') v = v ? 'SIM' : ''; if (v === undefined || v === null) v = ''; return v;
+      if (k === 'ext' || k === 'fora') v = v ? 'SIM' : ''; if (v === undefined || v === null) v = ''; return v;
     });
     const linha = h.map(c => { const j = MAP.findIndex(m => m[0] === c); return j < 0 ? '' : row[j]; });
     const rg = sh.getRange(p._row, 1, 1, h.length);
     rg.setNumberFormat('@'); const jv = h.indexOf('valor'); if (jv >= 0) sh.getRange(p._row, jv + 1).setNumberFormat('#,##0.00');
     rg.setValues([linha]);
-    const mud = EDITAVEIS.filter(k => String(antes[k] === undefined ? '' : antes[k]) !== String(p[k] === undefined ? '' : p[k]) && !(k === 'val' && u.n < FIN_MIN))
+    const n_ = x => (x === false || x === undefined || x === null) ? '' : String(x);
+    const mud = EDITAVEIS.filter(k => n_(antes[k]) !== n_(p[k]) && !(k === 'val' && u.n < FIN_MIN))
       .map(k => k + ': ' + (k === 'val' ? '(valor)' : (antes[k] || '—')) + ' → ' + (k === 'val' ? '(valor)' : (p[k] || '—')));
     log_(u, id ? 'editou' : 'incluiu', p.id, mud.join(' | ').slice(0, 2000));
     return { ok: true, id: p.id };

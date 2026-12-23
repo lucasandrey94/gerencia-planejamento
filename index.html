@@ -402,7 +402,7 @@ section{border-bottom:1px solid var(--line)}
  <div class="sh"><h2>Processos</h2><p id="pCont">Busque por nº SIGED, contrato, empresa ou objeto.</p></div>
  <div class="flt">
   <input id="q" type="search" placeholder="Buscar SIGED, contrato, empresa…" aria-label="Buscar">
-  <select id="fSt" aria-label="Status"><option value="aberto">Em aberto</option><option value="">Todos</option><option value="parado">Sobrestados em aberto</option><option value="concl">Concluídos</option></select>
+  <select id="fSt" aria-label="Status"><option value="aberto">Em aberto</option><option value="">Todos</option><option value="parado">Sobrestados em aberto</option><option value="concl">Concluídos</option><option value="arq">Arquivados</option><option value="pago">Pagos</option></select>
   <select id="fTipo" aria-label="Tipo"></select><select id="fResp" aria-label="Responsável"></select><select id="fDep" aria-label="Departamento"></select>
   <button class="btn sec" id="bCsv" type="button">Copiar CSV</button>
  </div>
@@ -596,7 +596,7 @@ let lim=40,sk='idade',sd=-1;
 function filtrados(){
  const q=$('#q').value.trim().toLowerCase(),st=$('#fSt').value,t=$('#fTipo').value,r=$('#fResp').value,d=$('#fDep').value;
  const qd=q.replace(/\D/g,''),busca=q.length>=3;
- return P.filter(p=>(busca||!st||(st==='aberto'?p.aberto:st==='parado'?p.parado:p.concl))&&(!t||p.tipo===t)&&(!r||p.resp===r)&&(!d||p.dep===d)&&(!q||`${p.siged} ${p.ct} ${p.emp} ${p.obj}`.toLowerCase().includes(q)||(qd.length>=4&&p.siged.replace(/\D/g,'').includes(qd))))
+ return P.filter(p=>(busca||!st||(st==='aberto'?p.aberto:st==='parado'?p.parado:st==='arq'?p.sit==='ARQUIVADO':st==='pago'?p.pd==='Paga':p.concl))&&(!t||p.tipo===t)&&(!r||p.resp===r)&&(!d||p.dep===d)&&(!q||`${p.siged} ${p.ct} ${p.emp} ${p.obj}`.toLowerCase().includes(q)||(qd.length>=4&&p.siged.replace(/\D/g,'').includes(qd))))
   .sort((a,b)=>(a[sk]>b[sk]?1:a[sk]<b[sk]?-1:0)*sd);
 }
 function lista(){

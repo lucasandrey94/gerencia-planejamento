@@ -595,11 +595,12 @@ function confer(){
 let lim=40,sk='idade',sd=-1;
 function filtrados(){
  const q=$('#q').value.trim().toLowerCase(),st=$('#fSt').value,t=$('#fTipo').value,r=$('#fResp').value,d=$('#fDep').value;
- return P.filter(p=>(!st||(st==='aberto'?p.aberto:st==='parado'?p.parado:p.concl))&&(!t||p.tipo===t)&&(!r||p.resp===r)&&(!d||p.dep===d)&&(!q||`${p.siged} ${p.ct} ${p.emp} ${p.obj}`.toLowerCase().includes(q)))
+ const qd=q.replace(/\D/g,''),busca=q.length>=3;
+ return P.filter(p=>(busca||!st||(st==='aberto'?p.aberto:st==='parado'?p.parado:p.concl))&&(!t||p.tipo===t)&&(!r||p.resp===r)&&(!d||p.dep===d)&&(!q||`${p.siged} ${p.ct} ${p.emp} ${p.obj}`.toLowerCase().includes(q)||(qd.length>=4&&p.siged.replace(/\D/g,'').includes(qd))))
   .sort((a,b)=>(a[sk]>b[sk]?1:a[sk]<b[sk]?-1:0)*sd);
 }
 function lista(){
- const f=filtrados();$('#pCont').textContent=`${nf(f.length)} processos${FIN?' · '+brl(f.reduce((s,p)=>s+p.val,0)):''}`;
+ const f=filtrados();$('#pCont').textContent=`${nf(f.length)} processos${FIN?' · '+brl(f.reduce((s,p)=>s+p.val,0)):''}${$('#q').value.trim().length>=3?' · busca em todas as situações':''}`;
  $('#tb').innerHTML=f.slice(0,lim).map(p=>{const k=fx(p.idade);const lk=/^https:\/\//.test(p.link)?`<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.siged)}</a>`:esc(p.siged);
   return `<tr><td data-l="Dias" class="n"><span class="num tag ${p.concl?'':k>=3?'bad':k===2?'warn':'ok'}">${nf(p.idade)}</span></td><td data-l="SIGED" class="num">${lk}</td><td data-l="Tipo">${esc(p.tipo)}${p.ext?`<div><span class="tag warn">${esc(p.orgao||'externa')}</span></div>`:''}${p.pzD&&!p.concl?`<div><span class="tag ${p.pdias<0?'bad':p.pdias<=5?'warn':''}">prazo ${p.pzD.toLocaleDateString('pt-BR')}</span></div>`:''}</td><td data-l="Contrato"><b>${esc(p.ct)}</b> ${esc(p.emp)}<div class="obj">${esc(p.obj.slice(0,90))}</div></td><td data-l="Onde está">${esc(p.dep)}</td><td data-l="Situação">${esc(p.sit)}${p.pd?` · ${esc(p.pd)}`:''}${p.parD!=null?`<div class="obj">há ${nf(p.parD)} dias${p.mot?' · '+esc(p.mot.toLowerCase()):''}</div>`:''}</td><td data-l="Resp.">${esc(p.resp)}</td><td data-l="Valor" class="n num fin">${moeda(p.val)}</td><td><button class="btn sec ed" type="button" data-k="${esc(p._k)}" style="min-height:36px;padding:4px 10px;font-size:13.5px">Editar</button></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nenhum processo com esses filtros.</td></tr>';
  $('#bMais').style.display=f.length>lim?'':'none';$('#pMsg').textContent=f.length>lim?`mostrando ${lim} de ${f.length}`:'';
@@ -867,7 +868,7 @@ async function salvar(ev){ev.preventDefault();const m=$('#fMsg');
  if(/^Medi/.test(o.tipo)&&!o.per){m.textContent='Informe o mês da medição (é ele que entra no Custo Eng.).';$('#fPer').focus();return}
  if(!o.siged&&!o.obj){m.textContent='Informe ao menos o nº SIGED ou o objeto.';return}
  if(o.link&&!/^https:\/\//.test(o.link)){m.textContent='O link precisa começar com https://';return}
- const novo=!edK;if(novo&&o.siged&&PA.some(p=>p.siged===o.siged)){m.textContent='Esse nº SIGED já existe: use Editar na lista de processos.';return}
+ const novo=!edK;const dup=novo&&o.siged&&PA.find(p=>p.siged===o.siged);if(dup){m.innerHTML=`Esse nº SIGED já existe: ${esc(dup.tipo)} ${esc(dup.ct)} · ${esc(dup.obj).slice(0,60)} (${esc(dup.sit||'')}${dup.concl?', concluído':''}). <button type="button" class="btn sec" id="bDup" style="min-height:32px;padding:2px 10px;font-size:13px">Abrir para editar</button>`;$('#bDup').onclick=()=>{if((dup.setor||'gp')!==SETOR){SETOR=dup.setor;try{localStorage.setItem('setor',SETOR)}catch(e){}build();setorUI();render()}editar(dup._k)};return}
  if(novo)o.setor=SETOR;
  $('#bSalvar').disabled=true;m.textContent='Salvando…';
  try{const r=await api('salvar',{proc:o,id:edK?edK.slice(1):null});if(r.erro){m.textContent=r.erro;return}

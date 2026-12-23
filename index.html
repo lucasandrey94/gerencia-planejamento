@@ -236,6 +236,7 @@ section{border-bottom:1px solid var(--line)}
 <section class="band gp" id="mudou"><div class="wrap">
  <div class="sh"><h2 id="uTit">Atualização do SIGED</h2><p id="uSub">Comparação entre a planilha e a consulta feita no SIGED.</p></div>
  <div class="cols"><div class="box"><h3>O que mudou</h3><div id="uBar"></div></div><div class="box"><h3>Movimentações encontradas</h3><div id="uList" style="max-height:420px;overflow:auto"></div></div></div>
+ <div class="box" id="uErrBox" style="margin-top:16px;display:none"><h3 id="uErrTit">Não encontrados no SIGED</h3><p class="mut" style="font-size:13.5px;margin:0 0 8px">Confira o nº SIGED e o link destes processos (use Editar). Na próxima atualização eles são consultados de novo.</p><div id="uErr"></div></div>
 </div></section>
 
 <section class="band" id="novo"><div class="wrap">
@@ -720,7 +721,7 @@ $('#oTodas').onclick=()=>{PDFO.areasOff=[];optSave();document.querySelectorAll('
 $('#oNenhuma').onclick=()=>{const all=[...document.querySelectorAll('#oAreas input')];all.forEach(i=>i.checked=false);PDFO.areasOff=all.map(i=>i.dataset.area);optSave()};$('#bPdfRel').onclick=pdfRel;['#cuM0','#cuM1','#cuA','#cuB'].forEach(id=>$(id).addEventListener('change',()=>{CU.m0=+$('#cuM0').value;CU.m1=+$('#cuM1').value;if(CU.m1<CU.m0)CU.m1=CU.m0;CU.a=$('#cuA').value;CU.b=$('#cuB').value===CU.a?'':$('#cuB').value;custo()}));$('#iaEsc').addEventListener('change',relatorio);$('#iaFmt').addEventListener('change',relatorio);
 $('#bCopIA').onclick=async()=>{try{await navigator.clipboard.writeText($('#iaOut').textContent);$('#iaMsg').textContent='Texto copiado.'}catch(e){$('#iaMsg').textContent='Não foi possível copiar.'}};
 
-function mudou(){const s=B.sync;if(!s){document.getElementById('mudou').style.display='none';return}
+function mudou(){const s=B.sync;if(!s){document.getElementById('mudou').style.display='none';return}errosSiged(s);
  const M=s.mud;const tram=M.filter(m=>m.ch.some(c=>c[0]==='dep'&&c[1])),novoLocal=M.filter(m=>m.ch.some(c=>c[0]==='dep'&&!c[1])),arq=M.filter(m=>m.ch.some(c=>c[0]==='sit'&&c[2]==='ARQUIVADO')),sob=M.filter(m=>m.ch.some(c=>c[0]==='sit'&&c[2]==='SOBRESTADO')),and=M.filter(m=>m.ch.some(c=>c[0]==='sit'&&c[2]==='EM ANDAMENTO'));
  const [d,h]=s.em.split('T');$('#uTit').textContent=`${s.n} processos consultados no SIGED; ${M.length} mudaram de local ou situação`;
  $('#uSub').textContent=`Consulta de ${d.split('-').reverse().join('/')} às ${h}${s.por?', feita por '+s.por:''}. Para atualizar, use o botão Atualizar SIGED no topo.`;
@@ -728,6 +729,9 @@ function mudou(){const s=B.sync;if(!s){document.getElementById('mudou').style.di
  $('#uBar').innerHTML=it.map(([n,v,c])=>`<div class="lbar" style="grid-template-columns:minmax(0,13em) minmax(0,1fr) 2.6em"><span>${n}</span><div class="t"><i style="width:${v/mx*100}%;background:${c}"></i></div><span class="v num">${v}</span></div>`).join('')+`<p class="mut" style="font-size:13.5px;margin:10px 0 0">${P.filter(p=>p.sg?.linkCorrigido).length} links foram completados ou corrigidos.</p>`;
  $('#uList').innerHTML=M.map(m=>{const c=Object.fromEntries(m.ch.map(x=>[x[0],x]));return `<div class="r"><span><b>${esc(m.tipo)}</b> · ${esc(m.ct)} · ${esc(m.siged)}</span><span class="tag ${c.sit?.[2]==='SOBRESTADO'?'warn':c.sit?.[2]==='ARQUIVADO'?'':'ok'}">${esc(c.sit?c.sit[2].toLowerCase():'tramitou')}</span><small>${c.dep?`${esc(c.dep[1]||'sem local')} → ${esc(c.dep[2])}`:esc(P.find(p=>p.id===m.id)?.dep||'')}${c.sit?` · antes: ${esc((c.sit[1]||'—').toLowerCase())}`:''}</small></div>`}).join('');
 }
+function errosSiged(s){const E=s.err||[];$('#uErrBox').style.display=E.length?'':'none';if(!E.length)return;$('#uErrTit').textContent=`Não encontrados no SIGED (${E.length})`;
+ $('#uErr').innerHTML=E.map(x=>{const p=PA.find(q=>q.id===x.id);return `<div class="r" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1;min-width:16em"><b>${esc(p?.tipo||x.tipo||'')}</b> · ${esc(p?.ct||x.ct||'')} · ${esc(p?.siged||x.siged||'sem nº')}<br><small class="mut">${esc((p?.obj||'').slice(0,90))} — ${esc(x.erro||'')}</small></span>${p&&USR?.n>=2?`<button class="btn sec ed" type="button" data-k="${p._k}" style="min-height:32px;padding:2px 10px;font-size:13px">Editar</button>`:''}</div>`}).join('');
+ $('#uErr').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>editar(b.dataset.k))}
 function motivos(){const s=S.ab.filter(p=>p.parado);const m={};s.forEach(p=>{const k=p.mot||'Sem motivo registrado';(m[k]??=[]).push(p)});const e=Object.entries(m).sort((a,b)=>b[1].length-a[1].length);if(!e.length){$('#motivos').innerHTML='<p class="mut">Nenhum.</p>';return}
  $('#motivos').innerHTML=e.map(([k,a])=>{const md=Math.round(a.filter(p=>p.parD!=null).reduce((x,p)=>x+p.parD,0)/Math.max(1,a.filter(p=>p.parD!=null).length));return `<div class="lbar" style="grid-template-columns:minmax(0,12em) minmax(0,1fr) 9em"><span>${esc(k.charAt(0)+k.slice(1).toLowerCase())}</span><div class="t"><i style="width:${a.length/e[0][1].length*100}%;background:var(--am)"></i></div><span class="v num">${a.length} · ${md} dias</span></div>`}).join('');
 }
@@ -953,7 +957,7 @@ window.addEventListener('message',async e=>{if(e.origin!==SIG_ORIGEM||!e.data||!
  else if(d.tipo==='fim'&&sigRodando){sigRodando=false;await sigGravar()}});
 async function sigGravar(){const m=$('#gMsg');m.textContent='Gravando no painel…';
  try{const r=await api('siged',{itens:sigRes});if(r.erro){m.textContent=r.erro;return}
-  await recarregar();m.innerHTML=`<b>Pronto.</b> ${r.n} processos consultados; ${r.mud} mudaram de local ou situação${r.links?`; ${r.links} links completados`:''}${r.erros?`; ${r.erros} não encontrados`:''}. O resumo está na aba SIGED.`}
+  await recarregar();m.innerHTML=`<b>Pronto.</b> ${r.n} processos consultados; ${r.mud} mudaram de local ou situação${r.links?`; ${r.links} links completados`:''}${r.erros?`; ${r.erros} não encontrados (a lista está no fim da aba SIGED)`:''}. O resumo está na aba SIGED.`}
  catch(x){m.textContent='Não foi possível gravar: '+x.message}}
 
 iniciar();

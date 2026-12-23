@@ -235,13 +235,13 @@ function siged_(u, itens) {
     const col = n => h.indexOf(n);
     const C = { id: col('id'), setor: col('setor'), tipo: col('tipo'), ct: col('contrato'), siged: col('siged'), link: col('link'), dep: col('departamento'), sit: col('situacao'), ab: col('abertura'), gest: col('gestao'), d: col('siged_data'), mot: col('siged_motivo'), area: col('siged_area'), lc: col('siged_link_corrigido'), ap: col('atualizado_por'), ae: col('atualizado_em') };
     const linha = {}; v.forEach((r, i) => { if (i) linha[String(r[C.id])] = i; });
-    const quando = agora_(), mud = [], logs = []; let n = 0, links = 0, erros = 0;
+    const quando = agora_(), mud = [], logs = [], err = []; let n = 0, links = 0, erros = 0;
     const s_ = x => String(iso_(x) === undefined ? '' : iso_(x));
     itens.forEach(it => {
       const i = linha[String(it.id)]; if (i === undefined) return;
       const r = v[i];
       if (u.n < 4 && u.setores.indexOf(r[C.setor] || 'gp') < 0) return;
-      if (it.erro) { erros++; return; }
+      if (it.erro) { erros++; err.push({ id: String(r[C.id]), siged: s_(r[C.siged]), tipo: s_(r[C.tipo]), ct: s_(r[C.ct]), erro: String(it.erro).slice(0, 80) }); return; }
       n++;
       const ch = [];
       if (it.dep && s_(r[C.dep]) !== it.dep) { ch.push(['dep', s_(r[C.dep]), it.dep]); r[C.dep] = it.dep; }
@@ -266,7 +266,7 @@ function siged_(u, itens) {
     lg.getRange(lg.getLastRow() + 1, 1, logs.length, 5).setNumberFormat('@').setValues(logs);
     const cfg = aba_('Config'), cv = cfg.getDataRange().getValues();
     const k = cv.findIndex(r => r[0] === 'sync_json');
-    const sync = JSON.stringify({ em: quando, n, mud, por: u.nome });
+    const sync = JSON.stringify({ em: quando, n, mud, err, por: u.nome });
     if (k >= 0) cfg.getRange(k + 1, 2).setNumberFormat('@').setValue(sync); else cfg.appendRow(['sync_json', sync]);
     return { ok: true, n, mud: mud.length, links, erros };
   } finally { lock.releaseLock(); }

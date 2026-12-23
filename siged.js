@@ -41,22 +41,25 @@
   async function consulta(it) {
     let html = '', area = 'processo', cod = '';
     const mc = /cod_protocolo=(\d+)/.exec(it.link || ''), ma = /area=(processo|documento)/.exec(it.link || '');
+    let porNumero = false;
     if (mc) { cod = mc[1]; area = ma ? ma[1] : 'processo'; html = await pagina(`${BASE}?cod_protocolo=${cod}&area=${area}`); }
-    else if (/^\d{4}\.\d+\.\d+\.\d+\.\d+$/.test(it.siged || '')) {
+    if (mc && !html.includes('DEPARTAMENTO ATUAL') && /type=["']?password/i.test(html)) throw new Error('login');
+    if ((!mc || !html.includes('DEPARTAMENTO ATUAL')) && /^\d{4}\.\d+\.\d+\.\d+\.\d+$/.test(it.siged || '')) {
+      porNumero = true;
       const n = it.siged.split('.');
       for (area of ['processo', 'documento']) {
         const fd = new URLSearchParams({ txt_numero_ano: n[0], txt_numero_fixo: n[1], txt_numero_orgao: n[2], txt_numero_tipo: n[3], txt_numero_sequencial: n[4] });
         html = await pagina(`${BASE}?area=${area}&cod_impressao=&txt_funcao=`, { method: 'POST', body: fd });
         if (html.includes('DEPARTAMENTO ATUAL')) { const c = /cod_protocolo=(\d+)/.exec(html); cod = c ? c[1] : ''; break; }
       }
-    } else return { id: it.id, erro: 'sem número SIGED' };
+    } else if (!mc) return { id: it.id, erro: 'sem número SIGED válido nem link' };
     if (!html.includes('DEPARTAMENTO ATUAL')) {
       if (/type=["']?password/i.test(html)) throw new Error('login');
-      return { id: it.id, erro: 'não encontrado no SIGED' };
+      return { id: it.id, erro: porNumero ? 'nº não encontrado no SIGED' : 'link não abre e nº SIGED inválido' };
     }
     const m = campos(html);
     return {
-      id: it.id, area, cod: mc ? '' : cod,
+      id: it.id, area, cod: porNumero ? cod : '',
       dep: limpa(m['DEPARTAMENTO ATUAL:']), sit: limpa(m['SITUAÇÃO (MOTIVO DA TRAMITAÇÃO):']),
       ab: iso(m['DATA DE ABERTURA:']), gest: limpa(m['DEPARTAMENTO GESTOR:']),
       d: iso(m['DATA DO SOBRESTAMENTO:'] || m['DATA DO ARQUIVAMENTO:'] || ''), mot: limpa(m['MOTIVO:'])
